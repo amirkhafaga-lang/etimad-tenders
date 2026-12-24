@@ -293,7 +293,12 @@ const isGone = it => !!it && (isHiddenK(it.key) || (!!it.dl && new Date(it.dl) <
 const isFav = k => !!(T[k] && T[k].fav);
 const snapOf = it => ({n: it.name, c: it.client, r: it.region, ci: it.city, d: it.dl, dt: it.dlText, u: it.link, s: it.sheet, ref: it.ref, st: it.status, f: it.field, v: it.docs, pq: it.prequal});
 const itemFor = k => ITEMS[k] || (T[k] && T[k].snap ? {key: k, name: T[k].snap.n, client: T[k].snap.c, region: T[k].snap.r, city: T[k].snap.ci, dl: T[k].snap.d, dlText: T[k].snap.dt, link: T[k].snap.u, sheet: T[k].snap.s, ref: T[k].snap.ref, status: T[k].snap.st, field: T[k].snap.f, docs: T[k].snap.v, prequal: T[k].snap.pq} : null);
-const stepsDone = t => (t.study === 'تمت' ? 1 : 0) + (t.scene === 'غير مطلوب' || (t.scene === 'مطلوب' && t.scene2 === 'تم') ? 1 : 0) + (t.submit === 'تم التقديم' || t.submit === 'لن نتقدم' ? 1 : 0);
+const VISIT = ['تمت الزيارة', 'غير مطلوب'];
+const SUBS = [['tech', 'الملف الفني'], ['fin', 'الملف المالي'], ['sched', 'الجدول الزمني'], ['upload', 'الرفع على المنصة']];
+const visitOf = t => t.visit !== undefined ? t.visit : t.scene === 'غير مطلوب' ? 'غير مطلوب' : (t.scene === 'مطلوب' && t.scene2 === 'تم') ? 'تمت الزيارة' : '';
+const subOf = t => t.sub && typeof t.sub === 'object' ? t.sub : (t.submit === 'تم التقديم' ? {tech: true, fin: true, sched: true, upload: true} : {});
+const subText = t => { const o = subOf(t); const d = SUBS.filter(([c]) => o[c]).map(([, l]) => l); return d.length ? d.join('، ') : 'لسه'; };
+const stepsDone = t => (t.study === 'تمت' ? 1 : 0) + (visitOf(t) ? 1 : 0) + (subOf(t).upload ? 1 : 0);
 
 const busy = new Set(), again = new Set();
 async function push(k) {
@@ -361,14 +366,13 @@ function card(k, now) {
   <button class="star" type="button" data-star="${esc(k)}" aria-pressed="true" aria-label="إزالة من المفضلة" title="إزالة من المفضلة">★</button></div>
   <div>${it.field ? `<span class="tag">${esc(it.field)}</span>` : ''}${it.ref ? `<span class="tag">${esc(it.ref)}</span>` : ''}${it.prequal ? '<span class="tag">تأهيل مسبق</span>' : ''}${it.docs && it.docs !== 'غير منشور' ? `<span class="tag">الوثائق ${esc(it.docs)} ريال</span>` : ''}</div>
   ${notesOf(k).length ? `<div class="unotes"><div class="small" style="font-weight:600">ملاحظات التحديث اليومي (البيانات الأصلية لم تُعدَّل)</div>${notesHtml(k)}</div>` : ''}
-  ${past && t.submit !== 'تم التقديم' && t.submit !== 'لن نتقدم' ? '<div class="cdmsg past" style="font-weight:700">تنبيه: انتهى موعد التقديم ولسه ما اتقدمش</div>' : ''}
+  ${past && !subOf(t).upload && t.submit !== 'لن نتقدم' ? '<div class="cdmsg past" style="font-weight:700">تنبيه: انتهى موعد التقديم ولسه ما اتقدمش</div>' : ''}
   <div data-cd="${esc(it.dl)}"></div>
   <div class="dl">${it.dl ? 'آخر موعد للتقديم: <b>' + esc(showDate(it.dl)) + '</b>' : 'الموعد: ' + esc(it.dlText || 'غير محدد')}</div>
   <div class="prog" aria-label="تم ${done} من 3 مراحل">${[0,1,2].map(i => `<i class="${i < done ? 'on' : ''}"></i>`).join('')}<em>${done} من 3 مراحل</em></div>
   <div class="stage"><div class="lbl"><span class="n${t.study === 'تمت' ? ' done' : ''}">1</span>مرحلة الدراسة</div>${seg(k, 'study', STUDY, t.study)}</div>
-  <div class="stage"><div class="lbl"><span class="n${(t.scene === 'غير مطلوب' || (t.scene === 'مطلوب' && t.scene2 === 'تم')) ? ' done' : ''}">2</span>مشهد الدراسة</div>${seg(k, 'scene', SCENE, t.scene)}
-  ${t.scene === 'مطلوب' ? `<div class="sub2"><div class="small muted" style="margin-bottom:4px">هل تم؟</div>${seg(k, 'scene2', SCENE2, t.scene2)}</div>` : ''}</div>
-  <div class="stage"><div class="lbl"><span class="n${(t.submit === 'تم التقديم' || t.submit === 'لن نتقدم') ? ' done' : ''}">3</span>التقديم</div>${seg(k, 'submit', SUBMIT, t.submit)}</div>
+  <div class="stage"><div class="lbl"><span class="n${visitOf(t) ? ' done' : ''}">2</span>مشهد الزيارة</div>${seg(k, 'visit', VISIT, visitOf(t))}</div>
+  <div class="stage"><div class="lbl"><span class="n${subOf(t).upload ? ' done' : ''}">3</span>مرحلة التقديم</div><div class="chks" style="display:flex;flex-wrap:wrap;gap:8px 18px">${SUBS.map(([c, l]) => `<label style="display:inline-flex;align-items:center;gap:6px;min-height:36px;cursor:pointer"><input type="checkbox" data-chk="${esc(k)}" data-c="${c}"${subOf(t)[c] ? ' checked' : ''} style="width:20px;height:20px">${l}</label>`).join('')}</div></div>
   <div class="stage"><label class="lbl" for="note-${esc(k)}">ملاحظات</label><textarea id="note-${esc(k)}" data-note="${esc(k)}" placeholder="مثال: اشترينا الكراسة، الزيارة يوم الأحد">${esc(t.note || '')}</textarea></div>
   <div class="row"><span>${it.link ? `<a class="btn" href="${esc(it.link)}" target="_blank" rel="noopener">صفحة المنافسة</a> ` : ''}${rowOf(k) ? `<button type="button" class="btn ghost" data-edit="${esc(k)}">تعديل البيانات</button>` : ''} <button type="button" class="btn ghost danger" data-hide="${esc(k)}">حذف</button></span><span class="small muted">${esc(it.status || '')}${it.edited ? ' · معدّلة' : ''}</span></div>
   </article>`;
@@ -391,7 +395,7 @@ function renderStats() {
   const keys = favKeys(), now = Date.now();
   const open = keys.filter(k => { const d = itemFor(k).dl; return d && new Date(d) > now; });
   const next = open[0] ? itemFor(open[0]) : null;
-  const submitted = keys.filter(k => T[k].submit === 'تم التقديم').length;
+  const submitted = keys.filter(k => subOf(T[k]).upload).length;
   const inStudy = keys.filter(k => T[k].study === 'جارية').length;
   $('favCount').textContent = keys.length;
   $('favStats').innerHTML = keys.length ? [
@@ -654,7 +658,7 @@ function printDoc(kind) {
   let body = '', count = 0;
   if (kind === 'fav') {
     const keys = favKeys(); count = keys.length;
-    body = `<table><thead><tr><th>#</th><th>المنافسة</th><th>الجهة</th><th>المنطقة</th><th>آخر موعد للتقديم</th><th>المتبقي</th><th>الدراسة</th><th>مشهد الدراسة</th><th>التقديم</th><th>ملاحظاتي</th><th>ملاحظات التحديث</th><th>الرقم المرجعي</th></tr></thead><tbody>${keys.map((k, i) => { const it = itemFor(k), t = T[k]; return `<tr><td>${i + 1}</td><td class="n">${esc(it.name)}</td><td>${esc(it.client)}</td><td>${esc([it.region, it.city].filter(Boolean).join(' · '))}</td><td>${esc(dl(it))}</td><td>${esc(it.dl ? leftText(it.dl, now) : '')}</td><td>${esc(t.study)}</td><td>${esc(t.scene ? t.scene + (t.scene === 'مطلوب' ? ' / ' + t.scene2 : '') : 'لم يُحدد')}</td><td>${esc(t.submit)}</td><td>${esc(t.note || '')}</td><td>${esc(nts(it))}</td><td>${esc(it.ref)}</td></tr>`; }).join('')}</tbody></table>`;
+    body = `<table><thead><tr><th>#</th><th>المنافسة</th><th>الجهة</th><th>المنطقة</th><th>آخر موعد للتقديم</th><th>المتبقي</th><th>الدراسة</th><th>مشهد الزيارة</th><th>التقديم</th><th>ملاحظاتي</th><th>ملاحظات التحديث</th><th>الرقم المرجعي</th></tr></thead><tbody>${keys.map((k, i) => { const it = itemFor(k), t = T[k]; return `<tr><td>${i + 1}</td><td class="n">${esc(it.name)}</td><td>${esc(it.client)}</td><td>${esc([it.region, it.city].filter(Boolean).join(' · '))}</td><td>${esc(dl(it))}</td><td>${esc(it.dl ? leftText(it.dl, now) : '')}</td><td>${esc(t.study)}</td><td>${esc(visitOf(t) || 'لم يُحدد')}</td><td>${esc(subText(t))}</td><td>${esc(t.note || '')}</td><td>${esc(nts(it))}</td><td>${esc(it.ref)}</td></tr>`; }).join('')}</tbody></table>`;
   } else {
     body = sheets.filter(s => s.n !== SUMMARY).map(s => {
       const its = s.blocks.flatMap(b => b.rows || []).map(r => r.it).filter(i => !isGone(i)); if (!its.length) return '';
@@ -692,8 +696,8 @@ async function buildXlsx() {
   const now = new Date();
   // favourites first
   const fk = favKeys();
-  const fav = [['المنافسة', 'الجهة', 'المنطقة', 'آخر موعد للتقديم', 'الأيام المتبقية', 'مرحلة الدراسة', 'مشهد الدراسة', 'تم المشهد؟', 'التقديم', 'ملاحظاتي', 'ملاحظات التحديث', 'الرقم المرجعي', 'الرابط']]
-    .concat(fk.map(k => { const it = itemFor(k), t = T[k]; return [it.name, it.client, [it.region, it.city].filter(Boolean).join(' · '), it.dl ? xlCell({d: it.dl}) : it.dlText, it.dl ? Math.floor((new Date(it.dl) - now) / DAY) : '', t.study, t.scene || 'لم يُحدد', t.scene === 'مطلوب' ? t.scene2 : '', t.submit, t.note || '', [notesOf(k).map(n => n.date + ': ' + n.text).join(' | '), editText(k)].filter(Boolean).join(' | '), it.ref, it.link]; }));
+  const fav = [['المنافسة', 'الجهة', 'المنطقة', 'آخر موعد للتقديم', 'الأيام المتبقية', 'مرحلة الدراسة', 'مشهد الزيارة', 'مرحلة التقديم', 'تم الرفع على المنصة؟', 'ملاحظاتي', 'ملاحظات التحديث', 'الرقم المرجعي', 'الرابط']]
+    .concat(fk.map(k => { const it = itemFor(k), t = T[k]; return [it.name, it.client, [it.region, it.city].filter(Boolean).join(' · '), it.dl ? xlCell({d: it.dl}) : it.dlText, it.dl ? Math.floor((new Date(it.dl) - now) / DAY) : '', t.study, visitOf(t) || 'لم يُحدد', subText(t), subOf(t).upload ? 'نعم' : 'لا', t.note || '', [notesOf(k).map(n => n.date + ': ' + n.text).join(' | '), editText(k)].filter(Boolean).join(' | '), it.ref, it.link]; }));
   const ws0 = X.utils.aoa_to_sheet(fav); ws0['!cols'] = [{wch: 50}, {wch: 26}, {wch: 20}, {wch: 17}, {wch: 9}, {wch: 12}, {wch: 12}, {wch: 9}, {wch: 14}, {wch: 34}, {wch: 40}, {wch: 15}, {wch: 30}];
   X.utils.book_append_sheet(wb, ws0, nm('المفضلة'));
   for (const s of sheets.filter(x => x.n !== SUMMARY)) {
@@ -780,7 +784,7 @@ $('lfrm').addEventListener('submit', async e => {
 if (!canEdit()) {
   $('bAdd').hidden = true; $('bImp').hidden = true;
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-star],.seg button,[data-edit],[data-hide],[data-unhide]');
+    const t = e.target.closest('[data-star],.seg button,[data-edit],[data-hide],[data-unhide],[data-chk]');
     if (!t) return;
     e.preventDefault(); e.stopImmediatePropagation();
     askLogin('التعديل للمهندسين المصرّح لهم بس. ادخل الأول.');
@@ -826,6 +830,13 @@ document.addEventListener('click', e => {
   hideArmed = '';
   change(k, {hidden: true, hiddenOn: new Date().toISOString(), fav: false});
   toast('اتحذفت من المفضلة والقائمة، وتقدر ترجّعها من «المنتهية والمحذوفة»'); rerender();
+});
+
+document.addEventListener('change', e => {
+  const c = e.target.closest && e.target.closest('[data-chk]'); if (!c) return;
+  if (!canEdit()) { c.checked = !c.checked; return; }
+  const k = c.dataset.chk;
+  change(k, {sub: {...subOf(T[k] || {}), [c.dataset.c]: c.checked}}); renderFav();
 });
 
 /* ---------- toast ---------- */
