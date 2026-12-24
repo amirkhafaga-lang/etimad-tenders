@@ -762,7 +762,7 @@ $('lfrm').addEventListener('submit', async e => {
   const msg = $('lMsg'); msg.textContent = 'جارٍ الدخول…';
   try {
     const {error} = await SBX.sb.auth.signInWithPassword({email: $('lEmail').value.trim(), password: $('lPass').value});
-    if (error) { msg.textContent = /confirm/i.test(error.message || '') ? 'الحساب ده لسه مش متفعّل. كلّم أمير.' : 'الإيميل أو كلمة المرور غلط.'; return; }
+    if (error) { const em = String(error.message || ''); msg.textContent = /confirm/i.test(em) ? 'الحساب ده لسه مش متفعّل. كلّم أمير.' : /invalid login credentials/i.test(em) ? 'الإيميل أو كلمة المرور غلط.' : 'ما قدرتش أدخل: ' + em; return; }
     $('lPass').value = ''; location.reload();
   } catch (err) { msg.textContent = 'ما قدرتش أوصل لقاعدة البيانات. جرّب تاني بعد شوية.'; }
 });
@@ -867,7 +867,7 @@ else {
 }
 }
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 (function () {
 var SB_URL = 'https://gxozlkhyyglmzmzbbbfp.supabase.co', SB_KEY = 'sb_publishable_JcxdCl00X6048qmtRhGCGg_R2-5jVON';
