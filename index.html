@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>متابعة المنافسات</title>
 <meta name="robots" content="noindex, nofollow">
+<style>[hidden]{display:none!important}body::before{content:"";position:fixed;inset:0;background:url(ethmar-logo.png) center/min(72vw,860px) auto no-repeat;opacity:.08;pointer-events:none;z-index:-1}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) body::before{filter:invert(1)}}:root[data-theme=dark] body::before{filter:invert(1)}@media print{body::before{display:none}}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -141,7 +142,7 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
 <div class="wrap">
 <h1>متابعة المنافسات</h1>
 <p class="sub" id="subline">من تقرير المنافسات الموحد (23 ديسمبر 2026) · كل المواعيد بتوقيت السعودية</p>
-<p class="sub" style="background:#fff6d6;color:#5a4500;padding:6px 10px;border-radius:6px;margin:6px 0">آخر تحديث للموقع: 2026-12-24. المفضلة والمراحل والملاحظات والتعديلات بتتحفظ على المتصفح اللي بتفتح منه بس، ومش بتظهر عند زمايلك. احفظها في ملف من زر «حفظ اختياراتي في ملف».</p>
+<p class="sub" style="background:#fff6d6;color:#5a4500;padding:6px 10px;border-radius:6px;margin:6px 0">آخر تحديث للمنافسات: 2026-12-24. الكل يقدر يشوف، والتعديل والمفضلة والمراحل للمهندسين المصرّح لهم بعد «دخول للتعديل»، وأي تعديل بيظهر عند الكل على طول.</p>
 <p id="sync">جارٍ تحميل اختياراتك…</p>
 <nav class="tabs" aria-label="الأقسام">
 <a href="#fav" id="t-fav">المفضلة <span class="pill" id="favCount">0</span></a>
@@ -153,11 +154,12 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
 <div class="tools" role="toolbar" aria-label="أدوات">
 <button type="button" class="btn" id="bPrint">طباعة</button>
 <button type="button" class="btn" id="bXlsx">تنزيل Excel</button>
-<button type="button" class="btn ghost" id="bExp">حفظ اختياراتي في ملف</button>
-<button type="button" class="btn ghost" id="bImp">استرجاع اختياراتي من ملف</button>
+<button type="button" class="btn ghost" id="bExp">نسخة احتياطية</button>
+<button type="button" class="btn ghost" id="bImp">استرجاع من نسخة</button>
 <input type="file" id="impFile" accept=".json,application/json" hidden>
+<button type="button" class="btn" id="bLogin">دخول للتعديل</button>
 <button type="button" class="btn dark" id="bAdd">إضافة منافسة</button>
-<button type="button" id="bSync" hidden style="display:none"></button>
+<button type="button" id="bSync" hidden></button>
 <span class="small muted" id="toolNote"></span>
 </div>
 <section id="v-fav" aria-labelledby="h-fav">
@@ -179,6 +181,13 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
 <div class="fgrid" id="fields"></div>
 <p class="small" id="dlgMsg" role="status"></p>
 <div class="row dlgbtns"><span><button type="submit" class="btn dark" id="fSave">حفظ</button> <button type="button" class="btn ghost" id="fCancel">إلغاء</button></span><span><button type="button" class="btn ghost" id="fRevert" hidden>رجوع للقيم الأصلية</button> <button type="button" class="btn ghost danger" id="fDelete" hidden>حذف المنافسة</button></span></div>
+</form></dialog>
+<dialog id="ldlg" aria-labelledby="lT"><form id="lfrm">
+<h3 id="lT">دخول للتعديل</h3><p class="small muted">التعديل والمفضلة والمراحل للمهندسين المصرّح لهم بس. ادخل بالإيميل وكلمة المرور اللي اتعملولك.</p>
+<div class="fgrid"><label for="lEmail">الإيميل<input id="lEmail" type="email" autocomplete="username" required dir="ltr"></label>
+<label for="lPass">كلمة المرور<input id="lPass" type="password" autocomplete="current-password" required dir="ltr"></label></div>
+<p class="small" id="lMsg" role="status"></p>
+<div class="row" style="justify-content:flex-start"><button type="submit" class="btn dark" id="lGo">دخول</button><button type="button" class="btn ghost" id="lCancel">إلغاء</button></div>
 </form></dialog>
 <dialog id="pdlg" aria-labelledby="pT"><div>
 <h3 id="pT">طباعة</h3><p class="small muted">بيتنزّل ملف جاهز للطباعة على ورق A4 بالعرض. افتحه في المتصفح وبتظهر نافذة الطباعة على طول، أو احفظه PDF منها.</p>
@@ -263,7 +272,7 @@ const notesOf = k => (CHANGES[k] || []).filter(n => n && n.text);
 const notesHtml = k => notesOf(k).map(n => `<div class="unote"><b>${esc(n.date || '')}</b> ${esc(n.text)}</div>`).join('');
 
 /* ---------- tracking state ---------- */
-const LS = 'etimad-tracker-v1', LSUI = 'etimad-tracker-ui';
+const LS = 'etimad-site-shared-v1', LSUI = 'etimad-tracker-ui';
 let T = {}, dirty = new Set(), col = null, mode = 'loading';
 try { const s = JSON.parse(localStorage.getItem(LS) || '{}'); T = s.T || {}; dirty = new Set(s.dirty || []); } catch (e) {}
 const persist = () => { try { localStorage.setItem(LS, JSON.stringify({T, dirty: [...dirty]})); } catch (e) {} };
@@ -302,9 +311,9 @@ function change(k, patch) {
 }
 function setSync(state) {
   const el = $('sync');
-  if (state === 'err') { el.innerHTML = 'تعذّر حفظ آخر تغيير على حسابك، وهو محفوظ على هذا الجهاز وسيُعاد إرساله.'; return; }
-  if (mode === 'db') el.innerHTML = 'اختياراتك <b>محفوظة على حسابك</b> وتظهر على أي جهاز تفتح منه هذه الصفحة.';
-  else if (mode === 'local') el.innerHTML = 'اختياراتك محفوظة <b>على هذا الجهاز وهذا المتصفح فقط</b>.';
+  if (state === 'err') { el.innerHTML = 'تعذّر حفظ آخر تغيير، وهو محفوظ على الجهاز ده وهيتبعت تاني.'; return; }
+  if (mode === 'db') el.innerHTML = (window.__SB && window.__SB.editor) ? 'داخل باسم <b>' + esc(window.__SB.email) + '</b>. التعديلات <b>بتتحفظ للتلاتة</b> وبتظهر عندهم على طول.' : (window.__SB && window.__SB.email) ? 'الإيميل ' + esc(window.__SB.email) + ' <b>مش من المسموح لهم بالتعديل</b>، فالموقع عندك للعرض بس.' : 'عرض فقط. المفضلة والمراحل والملاحظات اللي ظاهرة بتاعة فريق المتابعة.';
+  else if (mode === 'local') el.innerHTML = 'ما قدرتش أوصل لقاعدة البيانات دلوقتي، فاللي ظاهر آخر نسخة على الجهاز ده. حدّث الصفحة بعد شوية.';
   else el.textContent = 'جارٍ تحميل اختياراتك…';
 }
 
@@ -482,9 +491,8 @@ function renderSheet() {
 
 /* ---------- Amir's own edits and added rows ---------- */
 let DB = null;
-const LSE = 'etimad-page-edits-v1';
-MINE = Object.assign({}, SITE.mine || {}); EDITS = Object.assign({}, SITE.edits || {});
-try { const s = JSON.parse(localStorage.getItem(LSE) || '{}'); Object.assign(MINE, s.MINE || {}); Object.assign(EDITS, s.EDITS || {}); } catch (e) {}
+const LSE = 'etimad-site-shared-edits-v1';
+try { const s = JSON.parse(localStorage.getItem(LSE) || '{}'); MINE = s.MINE || {}; EDITS = s.EDITS || {}; } catch (e) {}
 const saveLocalEdits = () => { try { localStorage.setItem(LSE, JSON.stringify({MINE, EDITS})); } catch (e) {} };
 buildSheets();
 const todayRiyadh = () => new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date());
@@ -697,7 +705,7 @@ $('bXlsx').addEventListener('click', async () => {
   try { const buf = await buildXlsx(); await saveFile(`متابعة_المنافسات_${todayRiyadh()}.xlsx`, buf, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); note.textContent = 'اتحفظ ملف الإكسيل وفيه كل تعديلاتك.'; }
   catch (err) { note.textContent = err && err.message === 'load' ? 'ما قدرتش أجهّز الإكسيل. اتأكد من الإنترنت وجرّب تاني.' : saveErr(err); }
 });
-const syncHint = 'تعديلاتك وإضافاتك والمفضلة والمراحل بتتحفظ على المتصفح ده بس. استخدم «حفظ اختياراتي في ملف» عشان تنقلها لجهاز تاني أو ما تضيعش.'; const syncHintOld = 'تعديلاتك وإضافاتك بتتحفظ هنا فوراً، وبتتنقل لجدول الإكسيل الرئيسي مع التحديث اليومي، أو لما تكتبلي «حدّث الإكسيل من الصفحة».';
+const syncHint = (window.__SB && window.__SB.editor) ? 'أي تعديل أو إضافة أو مرحلة بتعملها بتتحفظ وبتظهر عند التلاتة على طول.' : 'الموقع ده للعرض. التعديل والمفضلة والمراحل للمهندسين المصرّح لهم بعد «دخول للتعديل».'; const syncHintOld = 'تعديلاتك وإضافاتك بتتحفظ هنا فوراً، وبتتنقل لجدول الإكسيل الرئيسي مع التحديث اليومي، أو لما تكتبلي «حدّث الإكسيل من الصفحة».';
 $('toolNote').textContent = syncHint;
 if (window.claude && typeof window.claude.use === 'function') window.claude.use('room').then(async room => {
   const can = await (room && room.canSendToClaudeSession ? room.canSendToClaudeSession().catch(() => 'off') : 'off');
@@ -711,13 +719,13 @@ if (window.claude && typeof window.claude.use === 'function') window.claude.use(
   };
 }).catch(() => {});
 
-/* ---------- site: export / import this browser's choices ---------- */
+/* ---------- site: export / import choices ---------- */
 $('bExp').addEventListener('click', async () => {
   const note = $('toolNote');
   try {
     const out = {kind: 'etimad-tracker-choices', v: 1, exported: new Date().toISOString(), T, MINE, EDITS, ui};
     await saveFile(`اختياراتي_متابعة_المنافسات_${todayRiyadh()}.json`, JSON.stringify(out, null, 1), 'application/json');
-    note.textContent = 'اتحفظ ملف اختياراتك. افتحه بزر «استرجاع اختياراتي من ملف» على أي جهاز.';
+    note.textContent = 'اتحفظ ملف نسخة احتياطية من المتابعة.';
   } catch (e) { note.textContent = 'ما قدرتش أحفظ الملف.'; }
 });
 $('bImp').addEventListener('click', () => $('impFile').click());
@@ -730,14 +738,44 @@ $('impFile').addEventListener('change', async e => {
     let n = 0;
     for (const [k, v] of Object.entries(j.T || {})) {
       if (!v || typeof v !== 'object') continue;
-      if (!T[k] || String(v.updated || '') > String(T[k].updated || '')) { T[k] = v; dirty.add(k); n++; }
+      if (!T[k] || String(v.updated || '') > String(T[k].updated || '')) { T[k] = v; push(k); n++; }
     }
-    for (const [k, v] of Object.entries(j.MINE || {})) if (v && typeof v === 'object' && !MINE[k]) { MINE[k] = v; n++; }
-    for (const [k, v] of Object.entries(j.EDITS || {})) if (v && typeof v === 'object' && (!EDITS[k] || String(v.editedOn || '') > String(EDITS[k].editedOn || ''))) { EDITS[k] = v; n++; }
+    for (const [k, v] of Object.entries(j.MINE || {})) if (v && typeof v === 'object' && !MINE[k]) { if (DB) await DB.collection('mine').doc(k).set(v); MINE[k] = v; n++; }
+    for (const [k, v] of Object.entries(j.EDITS || {})) if (v && typeof v === 'object' && (!EDITS[k] || String(v.editedOn || '') > String(EDITS[k].editedOn || ''))) { if (DB) await DB.collection('edits').doc(k).set(v); EDITS[k] = v; n++; }
     persist(); saveLocalEdits(); buildSheets(); renderChips(); route();
-    note.textContent = n ? `اتسترجع ${n} اختيار من الملف.` : 'الملف ما فيهوش حاجة أحدث من اللي على المتصفح ده.';
+    note.textContent = n ? `اتسترجع ${n} اختيار من الملف.` : 'الملف ما فيهوش حاجة أحدث من اللي ظاهر.';
   } catch (err) { note.textContent = 'الملف ده مش ملف اختيارات صفحة المنافسات.'; }
 });
+
+/* ---------- site: sign-in and read-only gate ---------- */
+const SBX = window.__SB || null;
+const canEdit = () => !!(SBX && SBX.editor);
+const askLogin = msg => { if (!SBX) { toast('التعديل مش متاح دلوقتي.'); return; } $('lMsg').textContent = msg || ''; $('ldlg').showModal(); setTimeout(() => $('lEmail').focus(), 50); };
+if (SBX && SBX.email) $('bLogin').textContent = 'خروج (' + SBX.email + ')';
+$('bLogin').addEventListener('click', async () => {
+  if (SBX && SBX.email) { try { await SBX.sb.auth.signOut(); } catch (e) {} location.reload(); return; }
+  askLogin('');
+});
+$('lCancel').addEventListener('click', () => $('ldlg').close());
+$('lfrm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const msg = $('lMsg'); msg.textContent = 'جارٍ الدخول…';
+  try {
+    const {error} = await SBX.sb.auth.signInWithPassword({email: $('lEmail').value.trim(), password: $('lPass').value});
+    if (error) { msg.textContent = /confirm/i.test(error.message || '') ? 'الحساب ده لسه مش متفعّل. كلّم أمير.' : 'الإيميل أو كلمة المرور غلط.'; return; }
+    $('lPass').value = ''; location.reload();
+  } catch (err) { msg.textContent = 'ما قدرتش أوصل لقاعدة البيانات. جرّب تاني بعد شوية.'; }
+});
+if (!canEdit()) {
+  $('bAdd').hidden = true; $('bImp').hidden = true;
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-star],.seg button,[data-edit]');
+    if (!t) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    askLogin('التعديل للمهندسين المصرّح لهم بس. ادخل الأول.');
+  }, true);
+  document.addEventListener('focusin', e => { if (e.target.dataset && e.target.dataset.note !== undefined) e.target.readOnly = true; }, true);
+}
 
 /* ---------- toast ---------- */
 let toastTimer;
@@ -829,12 +867,60 @@ else {
 }
 }
 </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script>
-window.claude = undefined;
-fetch('data.json?v=' + Date.now(), {cache: 'no-store'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(j => {
-  window.__SITE = j;
-  var el = document.createElement('script'); el.textContent = document.getElementById('app').textContent; document.body.appendChild(el);
-}).catch(function () { var p = document.getElementById('sync'); if (p) p.textContent = 'ما قدرتش أحمّل بيانات المنافسات. حدّث الصفحة أو جرّب تاني بعد شوية.'; });
+(function () {
+var SB_URL = 'https://gxozlkhyyglmzmzbbbfp.supabase.co', SB_KEY = 'sb_publishable_JcxdCl00X6048qmtRhGCGg_R2-5jVON';
+function runApp() { var el = document.createElement('script'); el.textContent = document.getElementById('app').textContent; document.body.appendChild(el); }
+function fail() { var p = document.getElementById('sync'); if (p) p.textContent = 'ما قدرتش أحمّل بيانات المنافسات. حدّث الصفحة أو جرّب تاني بعد شوية.'; }
+function makeDb(sb, editor) {
+  var STATIC = {added: 1, changes: 1};
+  function snap(rows) { return {docs: rows.map(function (r) { return {id: r.key, exists: true, data: function () { return r.data; }}; }), metadata: {fromCache: false}}; }
+  return {collection: function (name) {
+    if (STATIC[name]) return {onSnapshot: function (cb) { var m = (window.__SITE || {})[name] || {}; setTimeout(function () { cb(snap(Object.keys(m).map(function (k) { return {key: k, data: m[k]}; }))); }, 0); return function () {}; }};
+    return {
+      onSnapshot: function (cb, err) {
+        var t = null, ok = false;
+        function load() { sb.from(name).select('key,data').limit(10000).then(function (res) { if (res.error) { if (!ok && err) err(res.error); return; } ok = true; cb(snap(res.data || [])); }, function (e) { if (!ok && err) err(e); }); }
+        function later() { clearTimeout(t); t = setTimeout(load, 400); }
+        load();
+        try { sb.channel('rt-' + name).on('postgres_changes', {event: '*', schema: 'public', table: name}, later).subscribe(); } catch (e) {}
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); });
+        setInterval(load, 120000);
+        return function () {};
+      },
+      doc: function (id) { return {
+        set: function (data) { if (!editor) return Promise.reject({code: 'denied'}); return sb.from(name).upsert({key: id, data: data}).then(function (r) { if (r.error) throw r.error; }); },
+        delete: function () { if (!editor) return Promise.reject({code: 'denied'}); return sb.from(name).delete().eq('key', id).then(function (r) { if (r.error) throw r.error; }); }
+      }; }
+    };
+  }};
+}
+var dataP = fetch('data.json?v=' + Date.now(), {cache: 'no-store'}).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+var sbP = new Promise(function (res) {
+  if (!window.supabase || !window.supabase.createClient) { res(null); return; }
+  try {
+    var sb = window.supabase.createClient(SB_URL, SB_KEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: false}});
+    var timer = setTimeout(function () { res({sb: sb, email: '', editor: false}); }, 8000);
+    sb.auth.getSession().then(function (s) {
+      var sess = s && s.data && s.data.session;
+      if (!sess) { clearTimeout(timer); res({sb: sb, email: '', editor: false}); return; }
+      var email = (sess.user && sess.user.email) || '';
+      sb.rpc('is_editor').then(function (r) { clearTimeout(timer); res({sb: sb, email: email, editor: r && r.data === true}); }, function () { clearTimeout(timer); res({sb: sb, email: email, editor: false}); });
+    }, function () { clearTimeout(timer); res({sb: sb, email: '', editor: false}); });
+  } catch (e) { res(null); }
+});
+Promise.all([dataP, sbP]).then(function (v) {
+  window.__SITE = v[0];
+  var x = v[1];
+  if (x) {
+    window.__SB = x;
+    var db = makeDb(x.sb, x.editor);
+    window.claude = {use: function (cap) { return cap === 'db' ? Promise.resolve(db) : Promise.reject(new Error('n/a')); }};
+  } else window.claude = undefined;
+  runApp();
+}).catch(fail);
+})();
 </script>
 </body>
 </html>
