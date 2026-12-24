@@ -1,0 +1,13 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>dbg</title></head><body><pre id="o"></pre>
+<script>
+const U='https://gxozlkhyyglmzmzbbbfp.supabase.co', K='sb_publishable_JcxdCl00X6048qmtRhGCGg_R2-5jVON';
+const o=document.getElementById('o'); const log=t=>o.textContent+=t+'\n';
+(async()=>{
+ for (const [name,h] of [['apikey only',{apikey:K}],['apikey+bearer',{apikey:K,Authorization:'Bearer '+K}]]) {
+  for (const t of ['tracking','mine','edits']) {
+   try{const r=await fetch(U+'/rest/v1/'+t+'?select=key&limit=1',{headers:h}); log(name+' '+t+' '+r.status+' '+(await r.text()).slice(0,200));}catch(e){log(name+' '+t+' ERR '+e)}
+  }
+  try{const r=await fetch(U+'/rest/v1/rpc/is_editor',{method:'POST',headers:{...h,'Content-Type':'application/json'},body:'{}'}); log(name+' rpc '+r.status+' '+(await r.text()).slice(0,200));}catch(e){log(name+' rpc ERR '+e)}
+ }
+})();
+</script></body></html>
