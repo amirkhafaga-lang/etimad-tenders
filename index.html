@@ -147,6 +147,7 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
 <nav class="tabs" aria-label="الأقسام">
 <a href="#fav" id="t-fav">المفضلة <span class="pill" id="favCount">0</span></a>
 <a href="#all" id="t-all">كل الجداول</a>
+<a href="#arch" id="t-arch">المنتهية والمحذوفة <span class="pill" id="archCount">0</span></a>
 </nav>
 </div>
 </header>
@@ -167,6 +168,10 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
 <div class="stats" id="favStats"></div>
 <div id="favList"></div>
 </section>
+<section id="v-arch" hidden aria-labelledby="h-arch">
+<h2 id="h-arch">المنتهية والمحذوفة</h2>
+<div id="archList"></div>
+</section>
 <section id="v-all" hidden aria-labelledby="h-all">
 <h2 id="h-all">جداول التقرير</h2>
 <div class="search"><label for="q" class="muted" style="position:absolute;inset-inline-start:-9999px">بحث</label><input id="q" type="search" placeholder="ابحث باسم المنافسة أو الرقم المرجعي أو الجهة أو المدينة" autocomplete="off"></div>
@@ -180,7 +185,7 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
 <div id="dlgPlace"></div>
 <div class="fgrid" id="fields"></div>
 <p class="small" id="dlgMsg" role="status"></p>
-<div class="row dlgbtns"><span><button type="submit" class="btn dark" id="fSave">حفظ</button> <button type="button" class="btn ghost" id="fCancel">إلغاء</button></span><span><button type="button" class="btn ghost" id="fRevert" hidden>رجوع للقيم الأصلية</button> <button type="button" class="btn ghost danger" id="fDelete" hidden>حذف المنافسة</button></span></div>
+<div class="row dlgbtns"><span><button type="submit" class="btn dark" id="fSave">حفظ</button> <button type="button" class="btn ghost" id="fCancel">إلغاء</button></span><span><button type="button" class="btn ghost" id="fRevert" hidden>رجوع للقيم الأصلية</button> <button type="button" class="btn ghost danger" id="fHide" hidden>حذف من القائمة</button> <button type="button" class="btn ghost danger" id="fDelete" hidden>حذف المنافسة</button></span></div>
 </form></dialog>
 <dialog id="ldlg" aria-labelledby="lT"><form id="lfrm">
 <h3 id="lT">دخول للتعديل</h3><p class="small muted">التعديل والمفضلة والمراحل للمهندسين المصرّح لهم بس. ادخل بالإيميل وكلمة المرور اللي اتعملولك.</p>
@@ -283,6 +288,8 @@ const STUDY = ['لم تبدأ', 'جارية', 'تمت'];
 const SCENE = ['مطلوب', 'غير مطلوب'];
 const SCENE2 = ['لسه', 'تم'];
 const SUBMIT = ['لم يُقدَّم', 'جاري التجهيز', 'تم التقديم', 'لن نتقدم'];
+const isHiddenK = k => !!(T[k] && T[k].hidden);
+const isGone = it => !!it && (isHiddenK(it.key) || (!!it.dl && new Date(it.dl) <= new Date()));
 const isFav = k => !!(T[k] && T[k].fav);
 const snapOf = it => ({n: it.name, c: it.client, r: it.region, ci: it.city, d: it.dl, dt: it.dlText, u: it.link, s: it.sheet, ref: it.ref, st: it.status, f: it.field, v: it.docs, pq: it.prequal});
 const itemFor = k => ITEMS[k] || (T[k] && T[k].snap ? {key: k, name: T[k].snap.n, client: T[k].snap.c, region: T[k].snap.r, city: T[k].snap.ci, dl: T[k].snap.d, dlText: T[k].snap.dt, link: T[k].snap.u, sheet: T[k].snap.s, ref: T[k].snap.ref, status: T[k].snap.st, field: T[k].snap.f, docs: T[k].snap.v, prequal: T[k].snap.pq} : null);
@@ -336,7 +343,7 @@ function leftText(iso, now) {
 let favNeedsRender = false;
 function favKeys() {
   const now = Date.now();
-  return Object.keys(T).filter(isFav).filter(itemFor).sort((a, b) => {
+  return Object.keys(T).filter(isFav).filter(itemFor).filter(k => !isGone(itemFor(k))).sort((a, b) => {
     const A = itemFor(a), B = itemFor(b);
     const ta = A.dl ? new Date(A.dl) - now : Infinity, tb = B.dl ? new Date(B.dl) - now : Infinity;
     const ga = ta < 0 ? 1 : 0, gb = tb < 0 ? 1 : 0;   // closed ones go last
@@ -424,6 +431,8 @@ function cellHtml(v, head, it, now) {
   return {h: esc(v ?? ''), cls};
 }
 function tableHtml(b, rows, now) {
+  rows = rows.filter(r => !isGone(r.it));
+  if (!rows.length) return '';
   const h = b.h, ni = b.c.name;
   const heads = h.map((x, i) => i === ni ? null : `<th>${esc(x)}</th>`).filter(Boolean).join('');
   const body = rows.map(({cells, it}) => {
@@ -437,7 +446,7 @@ function tableHtml(b, rows, now) {
 }
 function summaryHtml(now) {
   const clients = sheets.filter(s => s.n !== SUMMARY && s.n !== PREQ);
-  const rowsOf = s => s.blocks.flatMap(b => b.rows || []).map(r => r.it);
+  const rowsOf = s => s.blocks.flatMap(b => b.rows || []).map(r => r.it).filter(i => !isGone(i));
   const tr = clients.map(s => {
     const its = rowsOf(s);
     const up = its.filter(i => i.dl && new Date(i.dl) > now).sort((a, b) => new Date(a.dl) - new Date(b.dl));
@@ -470,7 +479,7 @@ function sheetHtml(s, rowFilter, now) {
 let current = ui.sheet && (ui.sheet === SUMMARY || sheets.some(s => s.n === ui.sheet)) ? ui.sheet : SUMMARY;
 function renderChips() {
   const list = [{n: SUMMARY, count: ''}, ...sheets.filter(s => s.n !== SUMMARY)];
-  $('chips').innerHTML = list.map(s => `<button type="button" data-sheet="${esc(s.n)}" aria-pressed="${s.n === current}">${esc(s.n)}${s.count !== '' ? `<small>${s.count}</small>` : ''}</button>`).join('');
+  $('chips').innerHTML = list.map(s => `<button type="button" data-sheet="${esc(s.n)}" aria-pressed="${s.n === current}">${esc(s.n)}${s.count !== '' ? `<small>${s.blocks ? s.blocks.reduce((n, b) => n + (b.rows ? b.rows.filter(r => !isGone(r.it)).length : 0), 0) : s.count}</small>` : ''}</button>`).join('');
 }
 function renderSheet() {
   const now = new Date(), q = $('q').value.trim().toLowerCase();
@@ -478,7 +487,7 @@ function renderSheet() {
   if (q) {
     const match = r => [r.it.name, r.it.ref, r.it.client, r.it.region, r.it.city, r.it.field, r.it.no, notesOf(r.it.key).map(n => n.text).join(' ')].join(' ').toLowerCase().includes(q);
     const parts = sheets.filter(s => s.n !== SUMMARY).map(s => {
-      const n = s.blocks.reduce((a, b) => a + (b.rows ? b.rows.filter(match).length : 0), 0);
+      const n = s.blocks.reduce((a, b) => a + (b.rows ? b.rows.filter(r => match(r) && !isGone(r.it)).length : 0), 0);
       return n ? `<div class="blk-title">${esc(s.n)} <span class="muted small">(${n})</span></div>` + s.blocks.filter(b => b.t === 'table').map(b => { const rows = b.rows.filter(match); return rows.length ? tableHtml(b, rows, now) : ''; }).join('') : '';
     }).join('');
     box.innerHTML = parts || '<p class="note">لا توجد نتائج لهذا البحث.</p>';
@@ -556,12 +565,13 @@ function openForm(mode, key, sheet, t) {
     $('dlgPlace').innerHTML = ''; drawFields();
     $('fRevert').hidden = !(EDITS[key] && rr.r.it.origin !== 'mine');
     $('fDelete').hidden = rr.r.it.origin !== 'mine';
+    $('fHide').hidden = rr.r.it.origin === 'mine';
   } else {
     const start = sheet || (current !== SUMMARY ? current : (sheets.find(s => s.n !== SUMMARY && s.n !== PREQ) || {}).n);
     $('dlgT').textContent = 'إضافة منافسة';
     $('dlgSub').textContent = 'بتتضاف في آخر جدول الجهة اللي تختارها، ومش بتغيّر أي صف موجود.';
     setupAdd(start, t || 0);
-    $('fRevert').hidden = true; $('fDelete').hidden = true;
+    $('fRevert').hidden = true; $('fDelete').hidden = true; $('fHide').hidden = true;
   }
   if (!$('dlg').open) $('dlg').showModal();
 }
@@ -646,7 +656,7 @@ function printDoc(kind) {
     body = `<table><thead><tr><th>#</th><th>المنافسة</th><th>الجهة</th><th>المنطقة</th><th>آخر موعد للتقديم</th><th>المتبقي</th><th>الدراسة</th><th>مشهد الدراسة</th><th>التقديم</th><th>ملاحظاتي</th><th>ملاحظات التحديث</th><th>الرقم المرجعي</th></tr></thead><tbody>${keys.map((k, i) => { const it = itemFor(k), t = T[k]; return `<tr><td>${i + 1}</td><td class="n">${esc(it.name)}</td><td>${esc(it.client)}</td><td>${esc([it.region, it.city].filter(Boolean).join(' · '))}</td><td>${esc(dl(it))}</td><td>${esc(it.dl ? leftText(it.dl, now) : '')}</td><td>${esc(t.study)}</td><td>${esc(t.scene ? t.scene + (t.scene === 'مطلوب' ? ' / ' + t.scene2 : '') : 'لم يُحدد')}</td><td>${esc(t.submit)}</td><td>${esc(t.note || '')}</td><td>${esc(nts(it))}</td><td>${esc(it.ref)}</td></tr>`; }).join('')}</tbody></table>`;
   } else {
     body = sheets.filter(s => s.n !== SUMMARY).map(s => {
-      const its = s.blocks.flatMap(b => b.rows || []).map(r => r.it); if (!its.length) return '';
+      const its = s.blocks.flatMap(b => b.rows || []).map(r => r.it).filter(i => !isGone(i)); if (!its.length) return '';
       count += its.length;
       return `<h2>${esc(s.n)} <small>(${its.length})</small></h2><table><thead><tr><th>#</th><th>المنافسة</th><th>الجهة</th><th>المنطقة</th><th>المجال</th><th>آخر موعد للتقديم</th><th>المتبقي</th><th>الحالة</th><th>قيمة الوثائق</th><th>الرقم المرجعي</th><th>المفضلة</th><th>ملاحظات</th></tr></thead><tbody>${its.map((it, i) => `<tr><td>${i + 1}</td><td class="n">${esc(it.name)}</td><td>${esc(it.client)}</td><td>${esc([it.region, it.city].filter(Boolean).join(' · '))}</td><td>${esc(it.field)}</td><td>${esc(dl(it))}</td><td>${esc(it.dl ? leftText(it.dl, now) : '')}</td><td>${esc(it.status)}</td><td>${esc(it.docs)}</td><td>${esc(it.ref)}</td><td>${isFav(it.key) ? '★' : ''}</td><td>${esc(nts(it))}</td></tr>`).join('')}</tbody></table>`;
     }).join('');
@@ -777,6 +787,36 @@ if (!canEdit()) {
   document.addEventListener('focusin', e => { if (e.target.dataset && e.target.dataset.note !== undefined) e.target.readOnly = true; }, true);
 }
 
+/* ---------- site: hidden (deleted) and expired tenders go to the archive ---------- */
+function renderArch() {
+  const now = new Date();
+  const rows = [];
+  for (const s of sheets) for (const b of s.blocks) if (b.rows) for (const r of b.rows) { if (isGone(r.it)) rows.push(r.it); }
+  for (const k of Object.keys(T)) if (T[k] && T[k].hidden && !rows.some(i => i.key === k) && itemFor(k)) rows.push(itemFor(k));
+  rows.sort((a, b) => String(b.dl || '').localeCompare(String(a.dl || '')));
+  const ed = canEdit();
+  const body = rows.map(it => {
+    const hid = isHiddenK(it.key);
+    const why = hid ? 'اتحذفت من القائمة' + (T[it.key].hiddenOn ? ' يوم ' + esc(String(T[it.key].hiddenOn).slice(0, 10)) : '') : 'انتهى موعد التقديم';
+    return `<tr><td class="name">${esc(it.name || 'بدون اسم')}</td><td>${esc(it.client || '')}</td><td style="white-space:nowrap">${it.dl ? esc(showDate(it.dl)) : esc(it.dlText || '')}</td><td>${why}</td><td>${it.ref ? esc(it.ref) : ''}</td><td>${hid && ed ? `<button type="button" class="btn ghost" data-unhide="${esc(it.key)}">رجّعها</button>` : ''}</td></tr>`;
+  }).join('');
+  $('archList').innerHTML = rows.length
+    ? `<p class="note">المنافسات اللي انتهى موعد تقديمها بتنزل هنا لوحدها، واللي اتحذفت من القائمة كمان. البيانات نفسها ما بتتمسحش.</p><div class="tbl"><table><thead><tr><th class="name">المنافسة</th><th>الجهة</th><th>آخر موعد للتقديم</th><th>السبب</th><th>الرقم المرجعي</th><th></th></tr></thead><tbody>${body}</tbody></table></div>`
+    : '<p class="note">مفيش منافسات منتهية أو محذوفة لسه.</p>';
+  $('archCount').textContent = rows.length;
+}
+document.addEventListener('click', e => {
+  const u = e.target.closest('[data-unhide]'); if (!u) return;
+  if (!canEdit()) return;
+  change(u.dataset.unhide, {hidden: false, hiddenOn: ''}); toast('رجعت المنافسة للقائمة'); renderArch();
+});
+$('fHide').addEventListener('click', () => {
+  if (!F || !F.key) return;
+  const k = F.key; $('dlg').close();
+  change(k, {hidden: true, hiddenOn: new Date().toISOString(), fav: false});
+  toast('اتحذفت من القائمة، وتقدر ترجّعها من «المنتهية والمحذوفة»'); buildSheets(); renderChips(); rerender();
+});
+
 /* ---------- toast ---------- */
 let toastTimer;
 function toast(msg) {
@@ -787,14 +827,16 @@ function toast(msg) {
 
 /* ---------- routing ---------- */
 function route() {
-  const v = location.hash === '#all' ? 'all' : location.hash === '#fav' ? 'fav' : (favKeys().length ? 'fav' : 'all');
-  $('v-fav').hidden = v !== 'fav'; $('v-all').hidden = v !== 'all';
-  $('t-fav').toggleAttribute('aria-current', false); $('t-all').toggleAttribute('aria-current', false);
+  const v = location.hash === '#all' ? 'all' : location.hash === '#fav' ? 'fav' : location.hash === '#arch' ? 'arch' : (favKeys().length ? 'fav' : 'all');
+  $('v-fav').hidden = v !== 'fav'; $('v-all').hidden = v !== 'all'; $('v-arch').hidden = v !== 'arch';
+  $('t-fav').toggleAttribute('aria-current', false); $('t-all').toggleAttribute('aria-current', false); $('t-arch').toggleAttribute('aria-current', false);
   $('t-' + v).setAttribute('aria-current', 'page');
+  if (v === 'arch') { renderArch(); renderStats(); return; }
   if (v === 'fav') renderFav(); else { renderChips(); renderSheet(); }
+  renderArch();
 }
 const view = () => $('v-fav').hidden ? 'all' : 'fav';
-function rerender() { if (view() === 'fav') renderFav(); else { renderStats(); renderSheet(); } }
+function rerender() { renderArch(); if (!$('v-arch').hidden) { renderStats(); return; } if (view() === 'fav') renderFav(); else { renderStats(); renderSheet(); } }
 
 /* ---------- events ---------- */
 document.addEventListener('click', e => {
