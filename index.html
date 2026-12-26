@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>متابعة المنافسات</title>
 <meta name="robots" content="noindex, nofollow">
-<style>[hidden]{display:none!important}body::before{content:"";position:fixed;inset:0;background:url(ethmar-logo.png?v=2) center/min(78vw,900px) auto no-repeat;opacity:.10;pointer-events:none;z-index:5}.brandlogo{display:inline-block;background:#fff;border-radius:12px;padding:8px 14px;margin:0 0 12px}.brandlogo img{display:block;height:clamp(44px,8vw,64px);width:auto}@media print{.brandlogo{border:1px solid #ccc}}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) body::before{filter:invert(1)}}:root[data-theme=dark] body::before{filter:invert(1)}@media print{body::before{display:none}}</style>
+<style>[hidden]{display:none!important}body::before{content:"";position:fixed;inset:0;background:url(ethmar-logo.png?v=2) center/min(78vw,900px) auto no-repeat;opacity:.10;pointer-events:none;z-index:5}.search{position:relative}.sugg{position:absolute;inset-inline:0;top:100%;z-index:30;margin:4px 0 0;padding:4px;list-style:none;background:var(--bg);color:var(--ink);border:1.5px solid var(--ink);border-radius:12px;max-height:360px;overflow:auto;box-shadow:0 8px 24px #0003}.sugg li{display:flex;flex-direction:column;gap:2px;padding:9px 12px;border-radius:8px;cursor:pointer;line-height:1.4}.sugg li small{font-size:13px}.sugg li[aria-selected=true],.sugg li[data-i]:hover{background:var(--line)}.sugg li.none{cursor:default;color:var(--muted);font-size:14px}.brandlogo{display:inline-block;background:#fff;border-radius:12px;padding:8px 14px;margin:0 0 12px}.brandlogo img{display:block;height:clamp(44px,8vw,64px);width:auto}@media print{.brandlogo{border:1px solid #ccc}}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) body::before{filter:invert(1)}}:root[data-theme=dark] body::before{filter:invert(1)}@media print{body::before{display:none}}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -455,7 +455,7 @@ function tableHtml(b, rows, now) {
     const closed = past || /^(مغلق|أُغلقت)/.test(it.status);
     const f = isFav(it.key);
     const rest = h.map((x, i) => { if (i === ni) return ''; const c = cellHtml(cells[i], x, it, now); return `<td class="${c.cls}">${c.h}</td>`; }).join('');
-    return `<tr class="${closed ? 'closed' : ''}${f ? ' isfav' : ''}"><td class="fv"><button class="star" type="button" data-star="${esc(it.key)}" aria-pressed="${f}" aria-label="${f ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة'}" title="المفضلة">${f ? '★' : '☆'}</button></td><td class="name">${esc(it.name)}${it.origin === 'mine' ? ' <span class="badge mine">أضفتها أنت</span>' : it.addedOn ? ` <span class="badge new">أُضيفت ${esc(it.addedOn)}</span>` : ''}${it.edited ? ' <span class="badge mine">معدّلة</span>' : ''} <button type="button" class="edit" data-edit="${esc(it.key)}" aria-label="تعديل ${esc(it.name)}">تعديل</button></td><td class="long">${notesHtml(it.key)}</td>${rest}</tr>`;
+    return `<tr id="m-${esc(it.key)}" class="${closed ? 'closed' : ''}${f ? ' isfav' : ''}"><td class="fv"><button class="star" type="button" data-star="${esc(it.key)}" aria-pressed="${f}" aria-label="${f ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة'}" title="المفضلة">${f ? '★' : '☆'}</button></td><td class="name">${esc(it.name)}${it.origin === 'mine' ? ' <span class="badge mine">أضفتها أنت</span>' : it.addedOn ? ` <span class="badge new">أُضيفت ${esc(it.addedOn)}</span>` : ''}${it.edited ? ' <span class="badge mine">معدّلة</span>' : ''} <button type="button" class="edit" data-edit="${esc(it.key)}" aria-label="تعديل ${esc(it.name)}">تعديل</button></td><td class="long">${notesHtml(it.key)}</td>${rest}</tr>`;
   }).join('');
   return `<div class="tbl"><table><thead><tr><th class="fv">المفضلة</th><th class="name">${esc(h[ni] || 'اسم المنافسة')}</th><th>ملاحظة التحديث</th>${heads}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
@@ -497,10 +497,10 @@ function renderChips() {
   $('chips').innerHTML = list.map(s => `<button type="button" data-sheet="${esc(s.n)}" aria-pressed="${s.n === current}">${esc(s.n)}${s.count !== '' ? `<small>${s.blocks ? s.blocks.reduce((n, b) => n + (b.rows ? b.rows.filter(r => !isGone(r.it)).length : 0), 0) : s.count}</small>` : ''}</button>`).join('');
 }
 function renderSheet() {
-  const now = new Date(), q = $('q').value.trim().toLowerCase();
+  const now = new Date(), q = $('q').value.trim();
   const box = $('sheet');
   if (q) {
-    const match = r => [r.it.name, r.it.ref, r.it.client, r.it.region, r.it.city, r.it.field, r.it.no, notesOf(r.it.key).map(n => n.text).join(' ')].join(' ').toLowerCase().includes(q);
+    const match = r => normHit([r.it.name, r.it.ref, r.it.client, r.it.region, r.it.city, r.it.field, r.it.no, notesOf(r.it.key).map(n => n.text).join(' ')].join(' '), q);
     const parts = sheets.filter(s => s.n !== SUMMARY).map(s => {
       const n = s.blocks.reduce((a, b) => a + (b.rows ? b.rows.filter(r => match(r) && !isGone(r.it)).length : 0), 0);
       return n ? `<div class="blk-title">${esc(s.n)} <span class="muted small">(${n})</span></div>` + s.blocks.filter(b => b.t === 'table').map(b => { const rows = b.rows.filter(match); return rows.length ? tableHtml(b, rows, now) : ''; }).join('') : '';
@@ -858,8 +858,7 @@ let submNeedsRender = false;
 function matchQ(k, q) {
   if (!q) return true;
   const it = itemFor(k) || {};
-  const hay = [it.name, it.client, it.ref, it.city, it.region, it.field, (T[k] || {}).note].join(' ').toLowerCase();
-  return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w));
+  return normHit([it.name, it.client, it.ref, it.city, it.region, it.field, (T[k] || {}).note].join(' '), q);
 }
 function typing(box) {
   const a = document.activeElement;
@@ -954,6 +953,80 @@ document.addEventListener('focusout', e => {
 });
 let sqT; $('sq').addEventListener('input', () => { clearTimeout(sqT); sqT = setTimeout(renderSubm, 200); });
 let fqT; $('fq').addEventListener('input', () => { clearTimeout(fqT); fqT = setTimeout(renderFav, 200); });
+
+/* ---------- site (Amir 26-12): search suggestions while typing, Arabic-friendly matching ---------- */
+function normAr(s) {
+  return String(s == null ? '' : s).toLowerCase()
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+    .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x6F0))
+    .replace(/\s+/g, ' ');
+}
+function normHit(text, q) {
+  const h = normAr(text), words = normAr(q).trim().split(' ').filter(Boolean);
+  return words.every(w => h.includes(w));
+}
+const hayOf = it => [it.name, it.ref, it.client, it.city, it.region, it.field, it.no].join(' ');
+function flash(el) { if (!el) return; el.scrollIntoView({block: 'center'}); el.style.outline = '3px solid var(--acc)'; el.style.outlineOffset = '2px'; setTimeout(() => { el.style.outline = ''; }, 2500); }
+function mainItems() {
+  const seen = new Set(), out = [];
+  for (const s of sheets) for (const b of s.blocks) if (b.rows) for (const r of b.rows) { const it = r.it; if (it && !seen.has(it.key) && !isGone(it)) { seen.add(it.key); out.push(it); } }
+  return out;
+}
+function attachSuggest(inputId, getItems, onPick) {
+  const inp = $(inputId); if (!inp) return;
+  const wrap = inp.parentElement; wrap.style.position = 'relative';
+  const ul = document.createElement('ul'); ul.className = 'sugg'; ul.hidden = true; ul.setAttribute('role', 'listbox'); ul.id = inputId + '-sugg';
+  wrap.appendChild(ul);
+  inp.setAttribute('role', 'combobox'); inp.setAttribute('aria-autocomplete', 'list'); inp.setAttribute('aria-controls', ul.id); inp.setAttribute('aria-expanded', 'false');
+  let opts = [], sel = -1, quiet = false;
+  const close = () => { ul.hidden = true; inp.setAttribute('aria-expanded', 'false'); sel = -1; };
+  const mark = () => [...ul.children].forEach((li, i) => li.setAttribute('aria-selected', String(i === sel)));
+  function build() {
+    const q = inp.value.trim();
+    if (normAr(q).trim().length < 2) { close(); return; }
+    const items = getItems().filter(it => normHit(hayOf(it), q));
+    const clients = [...new Set(items.map(it => it.client).filter(c => c && normHit(c, q)))].slice(0, 3);
+    opts = clients.map(c => ({type: 'client', label: c, n: items.filter(it => it.client === c).length}))
+      .concat(items.slice(0, 8).map(it => ({type: 'item', it})));
+    if (!opts.length) { ul.innerHTML = '<li class="none" aria-disabled="true">مفيش نتايج بالكلمة دي</li>'; ul.hidden = false; inp.setAttribute('aria-expanded', 'true'); sel = -1; return; }
+    ul.innerHTML = opts.map((o, i) => o.type === 'client'
+      ? `<li role="option" data-i="${i}"><b>الجهة: ${esc(o.label)}</b> <small class="muted">(${o.n} منافسة)</small></li>`
+      : `<li role="option" data-i="${i}"><span>${esc(o.it.name || 'بدون اسم')}</span><small class="muted">${esc([o.it.client, o.it.ref, o.it.dl ? showDate(o.it.dl) : ''].filter(Boolean).join(' · '))}</small></li>`).join('')
+      + (items.length > 8 ? `<li class="none" aria-disabled="true">و${items.length - 8} كمان، اكتب كلمة زيادة أو دوس Enter تشوفهم كلهم</li>` : '');
+    sel = -1; ul.hidden = false; inp.setAttribute('aria-expanded', 'true');
+  }
+  function pick(i) {
+    const o = opts[i]; if (!o) return;
+    close();
+    if (o.type === 'client') { inp.value = o.label; quiet = true; inp.dispatchEvent(new Event('input', {bubbles: true})); return; }
+    onPick(o.it);
+  }
+  let bt; inp.addEventListener('input', () => { if (quiet) { quiet = false; return; } clearTimeout(bt); bt = setTimeout(build, 120); });
+  inp.addEventListener('focus', () => { if (inp.value.trim()) build(); });
+  inp.addEventListener('keydown', e => {
+    if (ul.hidden) return;
+    const n = opts.length;
+    if (e.key === 'ArrowDown') { e.preventDefault(); sel = n ? (sel + 1) % n : -1; mark(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); sel = n ? (sel - 1 + n) % n : -1; mark(); }
+    else if (e.key === 'Enter') { if (sel >= 0) { e.preventDefault(); pick(sel); } else close(); }
+    else if (e.key === 'Escape') close();
+  });
+  ul.addEventListener('mousedown', e => { const li = e.target.closest('li[data-i]'); if (!li) return; e.preventDefault(); pick(+li.dataset.i); });
+  document.addEventListener('click', e => { if (!wrap.contains(e.target)) close(); });
+}
+attachSuggest('q', mainItems, it => {
+  $('q').value = it.ref || it.name || ''; renderSheet();
+  setTimeout(() => flash(document.getElementById('m-' + it.key) || $('sheet')), 30);
+});
+attachSuggest('fq', () => favKeys().map(itemFor).filter(Boolean), it => {
+  $('fq').value = ''; renderFav();
+  setTimeout(() => flash(document.querySelector('#favList [data-card="' + CSS.escape(it.key) + '"]')), 30);
+});
+attachSuggest('sq', () => submKeys().map(itemFor).filter(Boolean), it => {
+  $('sq').value = ''; renderSubm();
+  setTimeout(() => flash(document.getElementById('s-' + it.key)), 30);
+});
 
 /* ---------- toast ---------- */
 let toastTimer;
