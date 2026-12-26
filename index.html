@@ -147,6 +147,7 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
 <p id="sync">جارٍ تحميل اختياراتك…</p>
 <nav class="tabs" aria-label="الأقسام">
 <a href="#fav" id="t-fav">المفضلة <span class="pill" id="favCount">0</span></a>
+<a href="#subm" id="t-subm">المشاريع المقدمة <span class="pill" id="submCount">0</span></a>
 <a href="#all" id="t-all">كل الجداول</a>
 <a href="#arch" id="t-arch">المنتهية والمحذوفة <span class="pill" id="archCount">0</span></a>
 </nav>
@@ -167,7 +168,13 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
 <section id="v-fav" aria-labelledby="h-fav">
 <h2 id="h-fav">المنافسات المختارة</h2>
 <div class="stats" id="favStats"></div>
+<div class="search"><label for="fq" class="muted" style="position:absolute;inset-inline-start:-9999px">بحث</label><input id="fq" type="search" placeholder="ابحث في المفضلة باسم المنافسة أو الرقم المرجعي أو الجهة" autocomplete="off"></div>
 <div id="favList"></div>
+</section>
+<section id="v-subm" hidden aria-labelledby="h-subm">
+<h2 id="h-subm">المشاريع التي تم تقديمها</h2>
+<div class="search"><label for="sq" class="muted" style="position:absolute;inset-inline-start:-9999px">بحث</label><input id="sq" type="search" placeholder="ابحث في المشاريع المقدمة باسم المنافسة أو الرقم المرجعي أو الجهة" autocomplete="off"></div>
+<div id="submList"></div>
 </section>
 <section id="v-arch" hidden aria-labelledby="h-arch">
 <h2 id="h-arch">المنتهية والمحذوفة</h2>
@@ -374,17 +381,19 @@ function card(k, now) {
   <div class="stage"><div class="lbl"><span class="n${t.study === 'تمت' ? ' done' : ''}">1</span>مرحلة الدراسة</div>${seg(k, 'study', STUDY, t.study)}</div>
   <div class="stage"><div class="lbl"><span class="n${visitOf(t) ? ' done' : ''}">2</span>مشهد الزيارة</div>${seg(k, 'visit', VISIT, visitOf(t))}</div>
   <div class="stage"><div class="lbl"><span class="n${subOf(t).upload ? ' done' : ''}">3</span>مرحلة التقديم</div><div class="chks" style="display:flex;flex-wrap:wrap;gap:8px 18px">${SUBS.map(([c, l]) => `<label style="display:inline-flex;align-items:center;gap:6px;min-height:36px;cursor:pointer"><input type="checkbox" data-chk="${esc(k)}" data-c="${c}"${subOf(t)[c] ? ' checked' : ''} style="width:20px;height:20px">${l}</label>`).join('')}</div></div>
+  ${subOf(t).upload ? subPanel(k, t) : ''}
   <div class="stage"><label class="lbl" for="note-${esc(k)}">ملاحظات</label><textarea id="note-${esc(k)}" data-note="${esc(k)}" placeholder="مثال: اشترينا الكراسة، الزيارة يوم الأحد">${esc(t.note || '')}</textarea></div>
   <div class="row"><span>${it.link ? `<a class="btn" href="${esc(it.link)}" target="_blank" rel="noopener">صفحة المنافسة</a> ` : ''}${rowOf(k) ? `<button type="button" class="btn ghost" data-edit="${esc(k)}">تعديل البيانات</button>` : ''} <button type="button" class="btn ghost danger" data-hide="${esc(k)}">حذف</button></span><span class="small muted">${esc(it.status || '')}${it.edited ? ' · معدّلة' : ''}</span></div>
   </article>`;
 }
 function renderFav() {
   const box = $('favList');
-  if (box.contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA') { favNeedsRender = true; renderStats(); return; }
+  if (typing(box)) { favNeedsRender = true; renderStats(); return; }
   favNeedsRender = false;
-  const keys = favKeys(), now = new Date();
-  $('favCount').textContent = keys.length;
+  const allKeys = favKeys(), fq = ($('fq').value || '').trim(), keys = allKeys.filter(k => matchQ(k, fq)), now = new Date();
+  $('favCount').textContent = allKeys.length;
   renderStats();
+  if (allKeys.length && !keys.length) { box.innerHTML = '<p class="note">مفيش نتيجة للبحث ده.</p>'; return; }
   if (!keys.length) {
     box.innerHTML = `<div class="empty"><p>لم تختر أي منافسة بعد. اضغط النجمة ☆ بجانب أي منافسة في الجداول، وتظهر هنا مع مراحل المتابعة وعداد موعد التقديم.</p><a class="btn dark" href="#all">افتح الجداول</a></div>`;
     return;
@@ -785,19 +794,19 @@ $('lfrm').addEventListener('submit', async e => {
 if (!canEdit()) {
   $('bAdd').hidden = true; $('bImp').hidden = true;
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-star],.seg button,[data-edit],[data-hide],[data-unhide],[data-chk]');
+    const t = e.target.closest('[data-star],.seg button,[data-edit],[data-hide],[data-unhide],[data-chk],[data-subgo],[data-unsub],[data-refav]');
     if (!t) return;
     e.preventDefault(); e.stopImmediatePropagation();
     askLogin('التعديل للمهندسين المصرّح لهم بس. ادخل الأول.');
   }, true);
-  document.addEventListener('focusin', e => { if (e.target.dataset && e.target.dataset.note !== undefined) e.target.readOnly = true; }, true);
+  document.addEventListener('focusin', e => { if (e.target.dataset && (e.target.dataset.note !== undefined || e.target.dataset.flink !== undefined || e.target.dataset.rank !== undefined)) e.target.readOnly = true; }, true);
 }
 
 /* ---------- site: hidden (deleted) and expired tenders go to the archive ---------- */
 function renderArch() {
   const now = new Date();
   const rows = [];
-  for (const s of sheets) for (const b of s.blocks) if (b.rows) for (const r of b.rows) { if (isGone(r.it)) rows.push(r.it); }
+  for (const s of sheets) for (const b of s.blocks) if (b.rows) for (const r of b.rows) { if (isGone(r.it) && !isSubm(r.it.key)) rows.push(r.it); }
   for (const k of Object.keys(T)) if (T[k] && T[k].hidden && !rows.some(i => i.key === k) && itemFor(k)) rows.push(itemFor(k));
   rows.sort((a, b) => String(b.dl || '').localeCompare(String(a.dl || '')));
   const ed = canEdit();
@@ -840,6 +849,112 @@ document.addEventListener('change', e => {
   change(k, {sub: {...subOf(T[k] || {}), [c.dataset.c]: c.checked}}); renderFav();
 });
 
+/* ---------- site (Amir 26-12): after «الرفع على المنصة» -> files link + move to «المشاريع التي تم تقديمها» ---------- */
+const RESULTS = ['تم القبول الفني', 'تم الرفض الفني', 'تم القبول المالي', 'تم الرفض المالي'];
+const isSubm = k => !!(T[k] && T[k].submitted && !T[k].hidden);
+const goodLink = u => /^https?:\/\//i.test(String(u || '').trim());
+const COMP = () => (window.__SITE && window.__SITE.competitors) || {};
+let submNeedsRender = false;
+function matchQ(k, q) {
+  if (!q) return true;
+  const it = itemFor(k) || {};
+  const hay = [it.name, it.client, it.ref, it.city, it.region, it.field, (T[k] || {}).note].join(' ').toLowerCase();
+  return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w));
+}
+function typing(box) {
+  const a = document.activeElement;
+  return box.contains(a) && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && a.type !== 'checkbox'));
+}
+function linkField(k, t) {
+  const v = t.filesLink || '';
+  return `<div class="stage"><label class="lbl" for="fl-${esc(k)}">رابط ملفات التقديم</label><div style="display:flex;gap:8px;flex-wrap:wrap"><input type="url" id="fl-${esc(k)}" data-flink="${esc(k)}" value="${esc(v)}" placeholder="رابط المكان اللي اتحفظت عليه ملفات التقديم" dir="ltr" style="flex:1;min-width:220px;min-height:44px;font-size:15px;padding:6px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)">${goodLink(v) ? `<a class="btn" href="${esc(v.trim())}" target="_blank" rel="noopener">افتح الملفات</a>` : ''}</div></div>`;
+}
+function subPanel(k, t) {
+  const moved = t.submitted;
+  return `<div class="subbox" style="border:1.5px dashed var(--ink);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px">
+  ${linkField(k, t)}
+  ${moved ? `<div class="row" style="gap:8px;flex-wrap:wrap"><span class="small muted">موجودة في «المشاريع التي تم تقديمها»</span><a class="btn dark" href="#subm:${encodeURIComponent(k)}">متابعة المشروع في المقدمة</a></div>`
+    : `<div class="small" style="font-weight:600">تنقلها لصفحة «المشاريع التي تم تقديمها»:</div><div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-start"><button type="button" class="btn dark" data-subgo="${esc(k)}" data-keep="0">انقلها واحذفها من المفضلة</button><button type="button" class="btn" data-subgo="${esc(k)}" data-keep="1">انقلها وتفضل في المفضلة كمان</button></div>`}
+  </div>`;
+}
+function submKeys() {
+  return Object.keys(T).filter(isSubm).filter(itemFor).sort((a, b) => String((T[b] || {}).submittedOn || '').localeCompare(String((T[a] || {}).submittedOn || '')));
+}
+function compHtml(k) {
+  const list = COMP()[k] || [];
+  if (!list.length) return '<p class="small muted" style="margin:0">لسه أسماء الشركات المنافسة ما ظهرتش على صفحة المنافسة في اعتماد. بتتضاف هنا مع التحديث اليومي أول ما تظهر.</p>';
+  return `<ol style="margin:0;padding-inline-start:22px">${list.map(c => `<li>${esc(c.name || '')}${c.value ? ' · <b>' + esc(c.value) + '</b>' : ''}${c.on ? ' <span class="small muted">(اتضافت ' + esc(c.on) + ')</span>' : ''}</li>`).join('')}</ol>`;
+}
+function scard(k) {
+  const it = itemFor(k), t = T[k];
+  const where = [it.region, it.city].filter(Boolean).join(' · ');
+  const res = t.result || '';
+  return `<article class="card" data-card="${esc(k)}" id="s-${esc(k)}">
+  <div class="top"><div><h3>${esc(it.name || 'بدون اسم')}</h3>
+  <div class="meta">${esc(it.client || '')}${where ? ' · ' + esc(where) : ''}</div></div></div>
+  <div>${it.field ? `<span class="tag">${esc(it.field)}</span>` : ''}${it.ref ? `<span class="tag">${esc(it.ref)}</span>` : ''}${isFav(k) ? '<a class="tag" href="#fav" style="text-decoration:none">في المفضلة كمان</a>' : ''}</div>
+  <div class="dl">${it.dl ? 'آخر موعد للتقديم: <b>' + esc(showDate(it.dl)) + '</b>' : 'الموعد: ' + esc(it.dlText || 'غير محدد')}${t.submittedOn ? ' · اتنقلت للمقدمة ' + esc(String(t.submittedOn).slice(0, 10)) : ''}</div>
+  ${linkField(k, t)}
+  <div class="stage"><div class="lbl"><span class="n${res ? ' done' : ''}">✓</span>حالة المشروع</div>${seg(k, 'result', RESULTS, res)}</div>
+  ${res === 'تم الرفض المالي' ? `<div class="stage"><label class="lbl" for="rk-${esc(k)}">ترتيب الشركة في العرض المالي</label><input type="number" min="1" step="1" inputmode="numeric" id="rk-${esc(k)}" data-rank="${esc(k)}" value="${esc(t.rank || '')}" placeholder="مثال: 3" style="width:140px;min-height:44px;font-size:16px;padding:6px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)"></div>` : ''}
+  <div class="stage"><div class="lbl">الشركات المنافسة</div>${compHtml(k)}</div>
+  <div class="stage"><label class="lbl" for="note-${esc(k)}">ملاحظات</label><textarea id="note-${esc(k)}" data-note="${esc(k)}" placeholder="مثال: اتطلب توضيح فني يوم الأحد">${esc(t.note || '')}</textarea></div>
+  <div class="row"><span>${it.link ? `<a class="btn" href="${esc(it.link)}" target="_blank" rel="noopener">صفحة المنافسة</a> ` : ''}${isFav(k) ? '' : `<button type="button" class="btn ghost" data-refav="${esc(k)}">رجّعها للمفضلة كمان</button> `}<button type="button" class="btn ghost danger" data-unsub="${esc(k)}">إلغاء النقل</button></span><span class="small muted">${esc(it.status || '')}</span></div>
+  </article>`;
+}
+function renderSubm() {
+  const box = $('submList'); if (!box) return;
+  const all = submKeys();
+  $('submCount').textContent = all.length;
+  if (typing(box)) { submNeedsRender = true; return; }
+  submNeedsRender = false;
+  const q = ($('sq').value || '').trim();
+  const keys = all.filter(k => matchQ(k, q));
+  if (!all.length) { box.innerHTML = '<div class="empty"><p>لسه مفيش مشاريع اتقدمت. لما تعلّم على «الرفع على المنصة» في كارت المفضلة، هيظهرلك اختيار النقل لهنا.</p><a class="btn dark" href="#fav">افتح المفضلة</a></div>'; return; }
+  box.innerHTML = keys.length ? `<div class="cards">${keys.map(scard).join('')}</div>` : '<p class="note">مفيش نتيجة للبحث ده.</p>';
+}
+function goSubm(k) {
+  const el = document.getElementById('s-' + k);
+  if (el) { el.scrollIntoView({block: 'start'}); el.style.outline = '3px solid var(--acc)'; setTimeout(() => { el.style.outline = ''; }, 2500); }
+}
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-subgo]');
+  if (g) {
+    if (!canEdit()) return;
+    const k = g.dataset.subgo, keep = g.dataset.keep === '1';
+    const patch = {submitted: true, submittedOn: new Date().toISOString()};
+    if (!keep) patch.fav = false;
+    change(k, patch);
+    if (keep) { toast('اتنقلت للمشاريع المقدمة وفضلت في المفضلة'); rerender(); }
+    else { toast('اتنقلت للمشاريع المقدمة واتشالت من المفضلة'); location.hash = '#subm:' + encodeURIComponent(k); }
+    return;
+  }
+  const rf = e.target.closest('[data-refav]');
+  if (rf) { if (!canEdit()) return; change(rf.dataset.refav, {fav: true}); toast('رجعت للمفضلة كمان'); rerender(); return; }
+  const un = e.target.closest('[data-unsub]');
+  if (un) {
+    if (!canEdit()) return;
+    const k = un.dataset.unsub;
+    if (un.dataset.armed !== '1') { un.dataset.armed = '1'; un.textContent = 'اضغط تاني للتأكيد'; setTimeout(() => { un.dataset.armed = ''; un.textContent = 'إلغاء النقل'; }, 4000); return; }
+    change(k, {submitted: false, fav: true}); toast('اتلغى النقل، ورجعت للمفضلة'); rerender();
+  }
+});
+document.addEventListener('change', e => {
+  const d = e.target.dataset || {};
+  if (d.flink === undefined && d.rank === undefined) return;
+  if (!canEdit()) return;
+  if (d.flink !== undefined) change(d.flink, {filesLink: e.target.value.trim()});
+  else change(d.rank, {rank: e.target.value.trim()});
+  toast('اتحفظ');
+});
+document.addEventListener('focusout', e => {
+  const d = e.target.dataset || {};
+  if (d.flink === undefined && d.rank === undefined && d.note === undefined) return;
+  setTimeout(() => { if (submNeedsRender || favNeedsRender) rerender(); }, 0);
+});
+let sqT; $('sq').addEventListener('input', () => { clearTimeout(sqT); sqT = setTimeout(renderSubm, 200); });
+let fqT; $('fq').addEventListener('input', () => { clearTimeout(fqT); fqT = setTimeout(renderFav, 200); });
+
 /* ---------- toast ---------- */
 let toastTimer;
 function toast(msg) {
@@ -850,16 +965,19 @@ function toast(msg) {
 
 /* ---------- routing ---------- */
 function route() {
-  const v = location.hash === '#all' ? 'all' : location.hash === '#fav' ? 'fav' : location.hash === '#arch' ? 'arch' : (favKeys().length ? 'fav' : 'all');
-  $('v-fav').hidden = v !== 'fav'; $('v-all').hidden = v !== 'all'; $('v-arch').hidden = v !== 'arch';
-  $('t-fav').toggleAttribute('aria-current', false); $('t-all').toggleAttribute('aria-current', false); $('t-arch').toggleAttribute('aria-current', false);
+  const h = location.hash, sk = h.startsWith('#subm:') ? decodeURIComponent(h.slice(6)) : '';
+  const v = h === '#all' ? 'all' : h === '#fav' ? 'fav' : h === '#arch' ? 'arch' : (h === '#subm' || sk) ? 'subm' : (favKeys().length ? 'fav' : 'all');
+  $('v-fav').hidden = v !== 'fav'; $('v-all').hidden = v !== 'all'; $('v-arch').hidden = v !== 'arch'; $('v-subm').hidden = v !== 'subm';
+  for (const x of ['fav', 'all', 'arch', 'subm']) $('t-' + x).toggleAttribute('aria-current', false);
   $('t-' + v).setAttribute('aria-current', 'page');
+  renderSubm();
+  if (v === 'subm') { renderArch(); renderStats(); if (sk) goSubm(sk); return; }
   if (v === 'arch') { renderArch(); renderStats(); return; }
   if (v === 'fav') renderFav(); else { renderChips(); renderSheet(); }
   renderArch();
 }
 const view = () => $('v-fav').hidden ? 'all' : 'fav';
-function rerender() { renderArch(); if (!$('v-arch').hidden) { renderStats(); return; } if (view() === 'fav') renderFav(); else { renderStats(); renderSheet(); } }
+function rerender() { renderArch(); renderSubm(); if (!$('v-arch').hidden || !$('v-subm').hidden) { renderStats(); return; } if (view() === 'fav') renderFav(); else { renderStats(); renderSheet(); } }
 
 /* ---------- events ---------- */
 document.addEventListener('click', e => {
@@ -874,7 +992,7 @@ document.addEventListener('click', e => {
   if (sg) {
     const {k, f, v} = sg.dataset;
     const patch = {[f]: v};
-    change(k, patch); renderFav(); return;
+    change(k, patch); rerender(); return;
   }
   const ed = e.target.closest('[data-edit]');
   if (ed) { openForm('edit', ed.dataset.edit); return; }
