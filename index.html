@@ -485,6 +485,7 @@ function summaryHtml(now) {
 }
 function sheetHtml(s, rowFilter, now) {
   return s.blocks.map(b => {
+    if (b.t === 'grp') return `<h3 class="grp" id="g-${esc(b.x)}" style="margin:26px 0 6px;padding:8px 12px;border-inline-start:5px solid var(--acc);background:var(--surface,transparent);font-size:19px">${esc(b.x)} <span class="muted small">(${b.n})</span></h3>`;
     if (b.t === 'title') return `<div class="blk-title">${esc(b.x)}</div>`;
     if (b.t === 'note') return `<p class="note">${esc(b.x.replace(/^\d+\s+/, ''))}</p>`;
     const rows = rowFilter ? b.rows.filter(rowFilter) : b.rows;
@@ -493,7 +494,8 @@ function sheetHtml(s, rowFilter, now) {
 }
 let current = ui.sheet && (ui.sheet === SUMMARY || sheets.some(s => s.n === ui.sheet)) ? ui.sheet : SUMMARY;
 function renderChips() {
-  const list = [{n: SUMMARY, count: ''}, ...sheets.filter(s => s.n !== SUMMARY)];
+  fixCurrent();
+  const list = [{n: SUMMARY, count: ''}, ...groupSheets()];
   $('chips').innerHTML = list.map(s => `<button type="button" data-sheet="${esc(s.n)}" aria-pressed="${s.n === current}">${esc(s.n)}${s.count !== '' ? `<small>${s.blocks ? s.blocks.reduce((n, b) => n + (b.rows ? b.rows.filter(r => !isGone(r.it)).length : 0), 0) : s.count}</small>` : ''}</button>`).join('');
 }
 function renderSheet() {
@@ -509,7 +511,8 @@ function renderSheet() {
     return;
   }
   if (current === SUMMARY) { box.innerHTML = summaryHtml(now); return; }
-  const s = sheets.find(x => x.n === current);
+  fixCurrent();
+  const s = groupSheets().find(x => x.n === current) || sheets.find(x => x.n === current);
   box.innerHTML = s ? sheetHtml(s, null, now) || '<p class="note">لا توجد بنود في هذه الصفحة.</p>' : '';
 }
 
@@ -630,7 +633,7 @@ $('frm').addEventListener('submit', async e => {
       const si = F.h.findIndex(x => x === 'الحالة');
       if (si >= 0 && !cells['الحالة']) cells['الحالة'] = 'أُضيفت من الصفحة';
       await putDoc('mine', key, {sheet, t: F.t || 0, cells, addedOn: todayRiyadh(), by: 'page'});
-      current = sheet; ui.sheet = sheet; saveUi();
+      current = groupOf(sheet); ui.sheet = current; saveUi();
     }
     $('dlg').close(); toast(F.mode === 'add' ? 'اتضافت المنافسة' : 'اتحفظ التعديل'); if (view() === 'all') { renderChips(); renderSheet(); }
   } catch (err) { msg.textContent = 'ما اتحفظش التعديل. جرّب تاني بعد شوية.'; }
@@ -1028,6 +1031,34 @@ attachSuggest('sq', () => submKeys().map(itemFor).filter(Boolean), it => {
   setTimeout(() => flash(document.getElementById('s-' + it.key)), 30);
 });
 
+/* ---------- site (Amir 27-12): report lists shown as 4 groups (display only; data, keys and favourites unchanged) ---------- */
+function grpNames() { return ['منصة اعتماد', 'شركة المياه الوطنية', 'الشركة الوطنية للإسكان', 'أخرى']; }
+function isEtimadSheet(sh) { return sh.blocks.some(b => b.rows && b.rows.some(r => /etimad\.sa/i.test(r.it.link || '') || /^\d{12}$/.test(r.it.ref || ''))); }
+function groupOf(n) {
+  const s = String(n || '');
+  if (grpNames().includes(s) || s === SUMMARY) return s;
+  if (/NWC|المياه الوطنية/.test(s)) return 'شركة المياه الوطنية';
+  if (/NHC|للإسكان/.test(s)) return 'الشركة الوطنية للإسكان';
+  const sh = sheets.find(x => x.n === s);
+  if (s === PREQ || (sh && isEtimadSheet(sh))) return 'منصة اعتماد';
+  return 'أخرى';
+}
+const liveRows = sh => sh.blocks.reduce((n, b) => n + (b.rows ? b.rows.filter(r => !isGone(r.it)).length : 0), 0);
+function groupSheets() {
+  return grpNames().map(g => {
+    const members = sheets.filter(s => s.n !== SUMMARY && groupOf(s.n) === g);
+    const blocks = [];
+    for (const m of members) {
+      const hasTables = m.blocks.some(b => b.t === 'table');
+      if (hasTables && !liveRows(m)) continue;   // every row expired or deleted: it lives in the archive tab
+      blocks.push({t: 'grp', x: m.n, n: liveRows(m)});
+      blocks.push(...m.blocks.filter(b => b.t !== 'title' && !(b.t === 'note' && /^مرتبة حسب/.test(b.x || ''))));
+    }
+    return {n: g, blocks, count: 1};
+  });
+}
+function fixCurrent() { if (current !== SUMMARY && !grpNames().includes(current)) { current = groupOf(current); ui.sheet = current; saveUi(); } }
+
 /* ---------- toast ---------- */
 let toastTimer;
 function toast(msg) {
@@ -1072,7 +1103,7 @@ document.addEventListener('click', e => {
   const ch = e.target.closest('[data-sheet]');
   if (ch) { current = ch.dataset.sheet; ui.sheet = current; saveUi(); $('q').value = ''; renderChips(); renderSheet(); $('sheet').scrollIntoView({block: 'start'}); return; }
   const op = e.target.closest('[data-open]');
-  if (op) { current = op.dataset.open; ui.sheet = current; saveUi(); renderChips(); renderSheet(); return; }
+  if (op) { const nm = op.dataset.open; current = groupOf(nm); ui.sheet = current; saveUi(); renderChips(); renderSheet(); const g = document.getElementById('g-' + nm); if (g) g.scrollIntoView({block: 'start'}); return; }
 });
 $('toastBtn').addEventListener('click', () => { $('toast').hidden = true; location.hash = '#fav'; });
 const noteTimers = {};
