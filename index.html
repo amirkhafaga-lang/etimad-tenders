@@ -212,6 +212,7 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:13px;color
 const SITE = window.__SITE || {};
 const DATA = SITE.base;
 const $ = id => document.getElementById(id);
+const formalStatus = st => String(st || '').replace(/^مرسلة سابقاً$/, 'قائمة').replace(/^جديدة? اليوم.*$/, 'مُضافة اليوم').replace(/^جديد\s+/, 'مُضافة في ').replace(/^مغلقة - انتهى موعد التقديم$/, 'انتهى موعد التقديم');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DAY = 864e5;
 const fmtDT = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{timeZone:'Asia/Riyadh',weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});
@@ -330,9 +331,9 @@ function change(k, patch) {
 }
 function setSync(state) {
   const el = $('sync');
-  if (state === 'err') { el.innerHTML = 'تعذّر حفظ آخر تغيير، وهو محفوظ على الجهاز ده وهيتبعت تاني.'; return; }
+  if (state === 'err') { el.innerHTML = 'تعذّر حفظ آخر تغيير، وهو محفوظ على هذا الجهاز وسيُعاد إرساله.'; return; }
   if (mode === 'db') el.innerHTML = (window.__SB && window.__SB.editor) ? 'داخل باسم <b>' + esc(window.__SB.email) + '</b>. التعديلات <b>بتتحفظ للتلاتة</b> وبتظهر عندهم على طول.' : (window.__SB && window.__SB.email) ? 'الإيميل ' + esc(window.__SB.email) + ' <b>مش من المسموح لهم بالتعديل</b>، فالموقع عندك للعرض بس.' : 'عرض فقط. المفضلة والمراحل والملاحظات اللي ظاهرة بتاعة فريق المتابعة.';
-  else if (mode === 'local') el.innerHTML = 'ما قدرتش أوصل لقاعدة البيانات دلوقتي، فاللي ظاهر آخر نسخة على الجهاز ده. حدّث الصفحة بعد شوية.';
+  else if (mode === 'local') el.innerHTML = 'تعذّر الاتصال بقاعدة البيانات حالياً، والمعروض آخر نسخة محفوظة على هذا الجهاز. يُرجى تحديث الصفحة بعد قليل.';
   else el.textContent = 'جارٍ تحميل اختياراتك…';
 }
 
@@ -732,7 +733,7 @@ $('bXlsx').addEventListener('click', async () => {
   try { const buf = await buildXlsx(); await saveFile(`متابعة_المنافسات_${todayRiyadh()}.xlsx`, buf, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); note.textContent = 'اتحفظ ملف الإكسيل وفيه كل تعديلاتك.'; }
   catch (err) { note.textContent = err && err.message === 'load' ? 'ما قدرتش أجهّز الإكسيل. اتأكد من الإنترنت وجرّب تاني.' : saveErr(err); }
 });
-const syncHint = (window.__SB && window.__SB.editor) ? 'أي تعديل أو إضافة أو مرحلة بتعملها بتتحفظ وبتظهر عند التلاتة على طول.' : 'الموقع ده للعرض. التعديل والمفضلة والمراحل للمهندسين المصرّح لهم بعد «دخول للتعديل».'; const syncHintOld = 'تعديلاتك وإضافاتك بتتحفظ هنا فوراً، وبتتنقل لجدول الإكسيل الرئيسي مع التحديث اليومي، أو لما تكتبلي «حدّث الإكسيل من الصفحة».';
+const syncHint = (window.__SB && window.__SB.editor) ? 'تُحفظ التعديلات والإضافات والمراحل وتظهر لدى الجميع فوراً.' : 'هذا الموقع للعرض، والتعديل والمفضلة والمراحل للمهندسين المصرّح لهم بعد تسجيل الدخول للتعديل.'; const syncHintOld = 'تعديلاتك وإضافاتك بتتحفظ هنا فوراً، وبتتنقل لجدول الإكسيل الرئيسي مع التحديث اليومي، أو لما تكتبلي «حدّث الإكسيل من الصفحة».';
 $('toolNote').textContent = syncHint;
 if (window.claude && typeof window.claude.use === 'function') window.claude.use('room').then(async room => {
   const can = await (room && room.canSendToClaudeSession ? room.canSendToClaudeSession().catch(() => 'off') : 'off');
