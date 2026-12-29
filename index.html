@@ -476,7 +476,7 @@ function summaryHtml(now) {
   const src = (DATA.sources || []).flatMap(s => s.items).filter(x => x[0]);
   return `<p class="note">${esc(DATA.intro)}</p>
   <div class="blk-title">ملخص حسب العميل</div><p class="note">الأرقام تُحسب الآن من الجداول. اضغط على أي عميل لفتح جدوله.</p>
-  <div class="tbl" style="max-height:none"><table class="stack-sum"><thead><tr><th>العميل</th><th>عدد البنود</th><th>جديد</th><th>مرسلة سابقاً</th><th>مغلقة الآن</th><th>أقرب موعد تقديم</th><th>المتبقي</th><th>المناطق</th></tr></thead><tbody>${tr}</tbody></table></div>
+  <div class="tbl" style="max-height:none"><table class="stack-sum"><thead><tr><th>العميل</th><th>عدد البنود</th><th>مُضافة حديثاً</th><th>قائمة</th><th>منتهية</th><th>أقرب موعد تقديم</th><th>المتبقي</th><th>المناطق</th></tr></thead><tbody>${tr}</tbody></table></div>
   <div class="blk-title">أقرب 10 مواعيد تقديم مفتوحة</div>
   <div class="tbl"><table><thead><tr><th class="fv">المفضلة</th><th class="name">المنافسة</th><th>آخر موعد للتقديم</th><th>المتبقي</th><th>العميل</th><th>المنطقة</th><th>الحالة</th><th>الرقم المرجعي</th></tr></thead><tbody>${nearRows || '<tr><td colspan="8">لا توجد مواعيد قادمة.</td></tr>'}</tbody></table></div>
   <div class="blk-title">البنود حسب المنطقة</div>
