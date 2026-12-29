@@ -440,7 +440,7 @@ function cellHtml(v, head, it, now) {
   if (head === 'الرابط') return {h: /^https:\/\//.test(String(v || '')) ? `<a href="${esc(v)}" target="_blank" rel="noopener">فتح</a>` : esc(v ?? ''), cls: ''};
   if (head === 'الحالة') {
     const s = String(v ?? ''); const past = it.dl && new Date(it.dl) <= now;
-    return {h: `<span class="badge${s.startsWith('جديد') ? ' new' : ''}">${esc(s)}</span>${past && !s.startsWith('مغلق') && !s.startsWith('أُغلقت') ? ' <span class="badge end">انتهى الموعد</span>' : ''}`, cls: 'mid'};
+    return {h: `<span class="badge${s.startsWith('جديد') ? ' new' : ''}">${esc(formalStatus(s))}</span>${past && !s.startsWith('مغلق') && !s.startsWith('أُغلقت') ? ' <span class="badge end">انتهى الموعد</span>' : ''}`, cls: 'mid'};
   }
   const cls = LONG.some(x => head.includes(x)) ? 'long' : MID.some(x => head.includes(x)) ? 'mid' : '';
   return {h: esc(v ?? ''), cls};
@@ -467,7 +467,7 @@ function summaryHtml(now) {
     const up = its.filter(i => i.dl && new Date(i.dl) > now).sort((a, b) => new Date(a.dl) - new Date(b.dl));
     const closed = its.filter(i => (i.dl && new Date(i.dl) <= now) || /^مغلق/.test(i.status)).length;
     const regions = [...new Set(its.map(i => i.region).filter(Boolean))].join('، ');
-    return `<tr data-open="${esc(s.n)}"><td data-l="العميل"><b>${esc(s.n)}</b></td><td data-l="البنود">${its.length}</td><td data-l="جديد">${its.filter(i => i.status.startsWith('جديد')).length}</td><td data-l="مرسلة سابقاً">${its.filter(i => i.status === 'مرسلة سابقاً').length}</td><td data-l="مغلقة الآن">${closed}</td><td data-l="أقرب موعد">${up[0] ? esc(showDate(up[0].dl)) : 'لا يوجد موعد قادم'}</td><td data-l="المتبقي">${up[0] ? esc(leftText(up[0].dl, now)) : ''}</td><td data-l="المناطق">${esc(regions)}</td></tr>`;
+    return `<tr data-open="${esc(s.n)}"><td data-l="العميل"><b>${esc(s.n)}</b></td><td data-l="البنود">${its.length}</td><td data-l="مُضافة حديثاً">${its.filter(i => i.status.startsWith('جديد')).length}</td><td data-l="قائمة">${its.filter(i => i.status === 'مرسلة سابقاً').length}</td><td data-l="منتهية">${closed}</td><td data-l="أقرب موعد">${up[0] ? esc(showDate(up[0].dl)) : 'لا يوجد موعد قادم'}</td><td data-l="المتبقي">${up[0] ? esc(leftText(up[0].dl, now)) : ''}</td><td data-l="المناطق">${esc(regions)}</td></tr>`;
   }).join('');
   const allIts = clients.flatMap(rowsOf);
   const near = allIts.filter(i => i.dl && new Date(i.dl) > now).sort((a, b) => new Date(a.dl) - new Date(b.dl)).slice(0, 10);
