@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>متابعة المنافسات</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#14532d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="المنافسات">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="robots" content="noindex, nofollow">
 <style>[hidden]{display:none!important}body::before{content:"";position:fixed;inset:0;background:url(ethmar-logo.png?v=2) center/min(78vw,900px) auto no-repeat;opacity:.10;pointer-events:none;z-index:5}.search{position:relative}.sugg{position:absolute;inset-inline:0;top:100%;z-index:30;margin:4px 0 0;padding:4px;list-style:none;background:var(--bg);color:var(--ink);border:1.5px solid var(--ink);border-radius:12px;max-height:360px;overflow:auto;box-shadow:0 8px 24px #0003}.sugg li{display:flex;flex-direction:column;gap:2px;padding:9px 12px;border-radius:8px;cursor:pointer;line-height:1.4}.sugg li small{font-size:13px}.sugg li[aria-selected=true],.sugg li[data-i]:hover{background:var(--line)}.sugg li.none{cursor:default;color:var(--muted);font-size:14px}.brandlogo{display:inline-block;background:#fff;border-radius:12px;padding:8px 14px;margin:0 0 12px}.brandlogo img{display:block;height:clamp(44px,8vw,64px);width:auto}@media print{.brandlogo{border:1px solid #ccc}}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) body::before{filter:invert(1)}}:root[data-theme=dark] body::before{filter:invert(1)}@media print{body::before{display:none}}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1209,5 +1215,5 @@ Promise.all([dataP, sbP]).then(function (v) {
 }).catch(fail);
 })();
 </script>
-</body>
+</body><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </html>
