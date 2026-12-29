@@ -1119,7 +1119,7 @@ let qt; $('q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeo
 addEventListener('hashchange', route);
 setInterval(() => { if (view() === 'fav') { tick(); renderStats(); } }, 1000);
 
-function showUpdated() { const d = lastUpdate(); $('subline').textContent = 'من تقرير المنافسات الموحد (23 ديسمبر 2026)' + (d ? ' · آخر تحديث يومي ' + d : '') + ' · كل المواعيد بتوقيت السعودية'; }
+function showUpdated() { const d = lastUpdate(); $('subline').textContent = (d ? 'آخر تحديث يومي ' + d : '') + ' · كل المواعيد بتوقيت السعودية'; }
 /* ---------- storage: account (db) or this device ---------- */
 setSync(); route();
 if (H && H.ready) H.ready(d => restoreForm(d));
