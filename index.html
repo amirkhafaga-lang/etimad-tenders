@@ -383,7 +383,7 @@ function card(k, now) {
   <div class="stage"><div class="lbl"><span class="n${subOf(t).upload ? ' done' : ''}">3</span>مرحلة التقديم</div><div class="chks" style="display:flex;flex-wrap:wrap;gap:8px 18px">${SUBS.map(([c, l]) => `<label style="display:inline-flex;align-items:center;gap:6px;min-height:36px;cursor:pointer"><input type="checkbox" data-chk="${esc(k)}" data-c="${c}"${subOf(t)[c] ? ' checked' : ''} style="width:20px;height:20px">${l}</label>`).join('')}</div></div>
   ${subOf(t).upload ? subPanel(k, t) : ''}
   <div class="stage"><label class="lbl" for="note-${esc(k)}">ملاحظات</label><textarea id="note-${esc(k)}" data-note="${esc(k)}" placeholder="مثال: اشترينا الكراسة، الزيارة يوم الأحد">${esc(t.note || '')}</textarea></div>
-  <div class="row"><span>${it.link ? `<a class="btn" href="${esc(it.link)}" target="_blank" rel="noopener">صفحة المنافسة</a> ` : ''}${rowOf(k) ? `<button type="button" class="btn ghost" data-edit="${esc(k)}">تعديل البيانات</button>` : ''} <button type="button" class="btn ghost danger" data-hide="${esc(k)}">حذف</button></span><span class="small muted">${esc(it.status || '')}${it.edited ? ' · معدّلة' : ''}</span></div>
+  <div class="row"><span>${it.link ? `<a class="btn" href="${esc(it.link)}" target="_blank" rel="noopener">صفحة المنافسة</a> ` : ''}${rowOf(k) ? `<button type="button" class="btn ghost" data-edit="${esc(k)}">تعديل البيانات</button>` : ''} <button type="button" class="btn ghost danger" data-hide="${esc(k)}">حذف</button></span><span class="small muted">${esc(formalStatus(it.status || ''))}${it.edited ? ' · معدّلة' : ''}</span></div>
   </article>`;
 }
 function renderFav() {
@@ -471,7 +471,7 @@ function summaryHtml(now) {
   }).join('');
   const allIts = clients.flatMap(rowsOf);
   const near = allIts.filter(i => i.dl && new Date(i.dl) > now).sort((a, b) => new Date(a.dl) - new Date(b.dl)).slice(0, 10);
-  const nearRows = near.map(i => { const f = isFav(i.key); return `<tr class="${f ? 'isfav' : ''}"><td class="fv"><button class="star" type="button" data-star="${esc(i.key)}" aria-pressed="${f}" aria-label="المفضلة">${f ? '★' : '☆'}</button></td><td class="name">${esc(i.name)}</td><td style="white-space:nowrap">${esc(showDate(i.dl))}</td><td><span class="left">${esc(leftText(i.dl, now))}</span></td><td class="mid">${esc(i.client)}</td><td>${esc(i.region)}</td><td><span class="badge${i.status.startsWith('جديد') ? ' new' : ''}">${esc(i.status)}</span></td><td>${esc(i.ref)}</td></tr>`; }).join('');
+  const nearRows = near.map(i => { const f = isFav(i.key); return `<tr class="${f ? 'isfav' : ''}"><td class="fv"><button class="star" type="button" data-star="${esc(i.key)}" aria-pressed="${f}" aria-label="المفضلة">${f ? '★' : '☆'}</button></td><td class="name">${esc(i.name)}</td><td style="white-space:nowrap">${esc(showDate(i.dl))}</td><td><span class="left">${esc(leftText(i.dl, now))}</span></td><td class="mid">${esc(i.client)}</td><td>${esc(i.region)}</td><td><span class="badge${i.status.startsWith('جديد') ? ' new' : ''}">${esc(formalStatus(i.status))}</span></td><td>${esc(i.ref)}</td></tr>`; }).join('');
   const reg = {}; allIts.forEach(i => { const r = i.region || 'غير محدد'; reg[r] = reg[r] || [0, 0]; reg[r][0]++; if (i.dl && new Date(i.dl) > now) reg[r][1]++; });
   const src = (DATA.sources || []).flatMap(s => s.items).filter(x => x[0]);
   return `<p class="note">${esc(DATA.intro)}</p>
@@ -676,7 +676,7 @@ function printDoc(kind) {
     body = sheets.filter(s => s.n !== SUMMARY).map(s => {
       const its = s.blocks.flatMap(b => b.rows || []).map(r => r.it).filter(i => !isGone(i)); if (!its.length) return '';
       count += its.length;
-      return `<h2>${esc(s.n)} <small>(${its.length})</small></h2><table><thead><tr><th>#</th><th>المنافسة</th><th>الجهة</th><th>المنطقة</th><th>المجال</th><th>آخر موعد للتقديم</th><th>المتبقي</th><th>الحالة</th><th>قيمة الوثائق</th><th>الرقم المرجعي</th><th>المفضلة</th><th>ملاحظات</th></tr></thead><tbody>${its.map((it, i) => `<tr><td>${i + 1}</td><td class="n">${esc(it.name)}</td><td>${esc(it.client)}</td><td>${esc([it.region, it.city].filter(Boolean).join(' · '))}</td><td>${esc(it.field)}</td><td>${esc(dl(it))}</td><td>${esc(it.dl ? leftText(it.dl, now) : '')}</td><td>${esc(it.status)}</td><td>${esc(it.docs)}</td><td>${esc(it.ref)}</td><td>${isFav(it.key) ? '★' : ''}</td><td>${esc(nts(it))}</td></tr>`).join('')}</tbody></table>`;
+      return `<h2>${esc(s.n)} <small>(${its.length})</small></h2><table><thead><tr><th>#</th><th>المنافسة</th><th>الجهة</th><th>المنطقة</th><th>المجال</th><th>آخر موعد للتقديم</th><th>المتبقي</th><th>الحالة</th><th>قيمة الوثائق</th><th>الرقم المرجعي</th><th>المفضلة</th><th>ملاحظات</th></tr></thead><tbody>${its.map((it, i) => `<tr><td>${i + 1}</td><td class="n">${esc(it.name)}</td><td>${esc(it.client)}</td><td>${esc([it.region, it.city].filter(Boolean).join(' · '))}</td><td>${esc(it.field)}</td><td>${esc(dl(it))}</td><td>${esc(it.dl ? leftText(it.dl, now) : '')}</td><td>${esc(formalStatus(it.status))}</td><td>${esc(it.docs)}</td><td>${esc(it.ref)}</td><td>${isFav(it.key) ? '★' : ''}</td><td>${esc(nts(it))}</td></tr>`).join('')}</tbody></table>`;
     }).join('');
   }
   return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${kind === 'fav' ? 'المنافسات المفضلة' : 'كل المنافسات'}</title>
@@ -901,7 +901,7 @@ function scard(k) {
   ${res === 'تم الرفض المالي' ? `<div class="stage"><label class="lbl" for="rk-${esc(k)}">ترتيب الشركة في العرض المالي</label><input type="number" min="1" step="1" inputmode="numeric" id="rk-${esc(k)}" data-rank="${esc(k)}" value="${esc(t.rank || '')}" placeholder="مثال: 3" style="width:140px;min-height:44px;font-size:16px;padding:6px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)"></div>` : ''}
   <div class="stage"><div class="lbl">الشركات المنافسة</div>${compHtml(k)}</div>
   <div class="stage"><label class="lbl" for="note-${esc(k)}">ملاحظات</label><textarea id="note-${esc(k)}" data-note="${esc(k)}" placeholder="مثال: اتطلب توضيح فني يوم الأحد">${esc(t.note || '')}</textarea></div>
-  <div class="row"><span>${it.link ? `<a class="btn" href="${esc(it.link)}" target="_blank" rel="noopener">صفحة المنافسة</a> ` : ''}${isFav(k) ? '' : `<button type="button" class="btn ghost" data-refav="${esc(k)}">رجّعها للمفضلة كمان</button> `}<button type="button" class="btn ghost danger" data-unsub="${esc(k)}">إلغاء النقل</button></span><span class="small muted">${esc(it.status || '')}</span></div>
+  <div class="row"><span>${it.link ? `<a class="btn" href="${esc(it.link)}" target="_blank" rel="noopener">صفحة المنافسة</a> ` : ''}${isFav(k) ? '' : `<button type="button" class="btn ghost" data-refav="${esc(k)}">رجّعها للمفضلة كمان</button> `}<button type="button" class="btn ghost danger" data-unsub="${esc(k)}">إلغاء النقل</button></span><span class="small muted">${esc(formalStatus(it.status || ''))}</span></div>
   </article>`;
 }
 function renderSubm() {
